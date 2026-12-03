@@ -12,6 +12,7 @@ import com.jeiel.zephyr_sky.data.repository.WeatherRepository
 import com.jeiel.zephyr_sky.data.repository.fineDustFrom
 import com.squareup.moshi.Moshi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,7 +42,7 @@ class WeatherRepositoryResponseTest {
     private fun repository(
         forecastJson: String,
         airQuality: OpenMeteoAirQualityResponse = OpenMeteoAirQualityResponse(null),
-        dispatcher: StandardTestDispatcher
+        dispatcher: TestDispatcher
     ) = WeatherRepository(
         geocodingApi = object : GeocodingApi {
             override suspend fun search(name: String, count: Int, language: String, format: String) =
