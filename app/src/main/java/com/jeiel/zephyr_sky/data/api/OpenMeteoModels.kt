@@ -47,21 +47,25 @@ data class OpenMeteoCurrent(
     @Json(name = "is_day") val isDay: Int
 )
 
+// Open-Meteo fills hourly/daily arrays with `null` where a model has no value
+// (e.g. the tail of the forecast window), so array elements are nullable.
 @JsonClass(generateAdapter = true)
 data class OpenMeteoHourly(
-    val time: List<String>,
-    @Json(name = "temperature_2m") val temperature2m: List<Double>,
-    @Json(name = "apparent_temperature") val apparentTemperature: List<Double>,
-    @Json(name = "weather_code") val weatherCode: List<Int>,
-    @Json(name = "relative_humidity_2m") val relativeHumidity2m: List<Double>?,
-    @Json(name = "wind_speed_10m") val windSpeed10m: List<Double>?
+    val time: List<String?>,
+    @Json(name = "temperature_2m") val temperature2m: List<Double?>,
+    @Json(name = "apparent_temperature") val apparentTemperature: List<Double?>,
+    @Json(name = "weather_code") val weatherCode: List<Int?>,
+    @Json(name = "relative_humidity_2m") val relativeHumidity2m: List<Double?>?,
+    @Json(name = "wind_speed_10m") val windSpeed10m: List<Double?>?
 )
 
 @JsonClass(generateAdapter = true)
 data class OpenMeteoDaily(
-    val time: List<String>,
-    val sunrise: List<String>?,
-    val sunset: List<String>?
+    val time: List<String?>,
+    val sunrise: List<String?>?,
+    val sunset: List<String?>?,
+    @Json(name = "temperature_2m_max") val temperature2mMax: List<Double?>? = null,
+    @Json(name = "temperature_2m_min") val temperature2mMin: List<Double?>? = null
 )
 
 // --- Air Quality (https://air-quality-api.open-meteo.com/v1/air-quality) ---

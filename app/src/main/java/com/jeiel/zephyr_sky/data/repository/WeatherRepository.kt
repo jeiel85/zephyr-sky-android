@@ -11,9 +11,11 @@ import com.jeiel.zephyr_sky.data.api.ForecastResponse
 import com.jeiel.zephyr_sky.data.api.GeocodingApi
 import com.jeiel.zephyr_sky.data.api.GeocodingResult
 import com.jeiel.zephyr_sky.data.api.MainTemp
+import com.jeiel.zephyr_sky.data.api.OpenMeteoAirQualityCurrent
 import com.jeiel.zephyr_sky.data.api.SysInfo
 import com.jeiel.zephyr_sky.data.api.Wind
 import com.jeiel.zephyr_sky.data.api.WeatherDescription
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -26,11 +28,14 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 
 class WeatherRepository(
     geocodingApi: GeocodingApi? = null,
     forecastApi: ForecastApi? = null,
-    airQualityApi: AirQualityApi? = null
+    airQualityApi: AirQualityApi? = null,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> Long = { System.currentTimeMillis() / 1000 }
 ) {
 
     private val httpClient: OkHttpClient by lazy {
@@ -60,7 +65,7 @@ class WeatherRepository(
 
     fun isApiKeyConfigured(): Boolean = true
 
-    suspend fun getCurrentWeather(cityName: String): CurrentWeatherResponse = withContext(Dispatchers.IO) {
+    suspend fun getCurrentWeather(cityName: String): CurrentWeatherResponse = withContext(ioDispatcher) {
         val place = resolvePlace(cityName)
         getCurrentWeatherForPlace(place)
     }
@@ -70,7 +75,7 @@ class WeatherRepository(
         longitude: Double,
         displayName: String,
         countryCode: String? = null
-    ): CurrentWeatherResponse = withContext(Dispatchers.IO) {
+    ): CurrentWeatherResponse = withContext(ioDispatcher) {
         getCurrentWeatherForPlace(
             WeatherPlace(
                 name = displayName.ifBlank { "현재 위치" },
@@ -96,6 +101,9 @@ class WeatherRepository(
             ?: epochAtLocalTime(firstDailyDate, 6, 0, tz)
         val sunsetEpoch = parseLocalDateTimeToEpoch(resp.daily?.sunset?.firstOrNull(), tz)
             ?: epochAtLocalTime(firstDailyDate, 18, 0, tz)
+        // 오늘의 실제 최고/최저(daily[0]). 응답에 없으면 값을 지어내지 않고 현재 기온을 쓴다.
+        val todayMax = resp.daily?.temperature2mMax?.firstOrNull()
+        val todayMin = resp.daily?.temperature2mMin?.firstOrNull()
 
         return CurrentWeatherResponse(
             name = place.name,
@@ -110,8 +118,8 @@ class WeatherRepository(
             main = MainTemp(
                 temp = cur.temperature2m,
                 feels_like = cur.apparentTemperature,
-                temp_min = cur.temperature2m - 2.0,
-                temp_max = cur.temperature2m + 2.0,
+                temp_min = minOf(todayMin ?: cur.temperature2m, cur.temperature2m),
+                temp_max = maxOf(todayMax ?: cur.temperature2m, cur.temperature2m),
                 humidity = cur.relativeHumidity2m,
                 pressure = cur.surfacePressure
             ),
@@ -126,12 +134,12 @@ class WeatherRepository(
         )
     }
 
-    suspend fun getFineDust(cityName: String): FineDustInfo = withContext(Dispatchers.IO) {
+    suspend fun getFineDust(cityName: String): FineDustInfo = withContext(ioDispatcher) {
         val place = resolvePlace(cityName)
         getFineDustForPlace(place)
     }
 
-    suspend fun getFineDust(latitude: Double, longitude: Double): FineDustInfo = withContext(Dispatchers.IO) {
+    suspend fun getFineDust(latitude: Double, longitude: Double): FineDustInfo = withContext(ioDispatcher) {
         getFineDustForPlace(
             WeatherPlace(
                 name = "현재 위치",
@@ -143,44 +151,10 @@ class WeatherRepository(
 
     private suspend fun getFineDustForPlace(place: WeatherPlace): FineDustInfo {
         val resp = airQuality.current(latitude = place.latitude, longitude = place.longitude)
-        val cur = resp.current
-        val pm10 = cur?.pm10?.toInt() ?: 0
-        val pm25 = cur?.pm25?.toInt() ?: 0
-        val aqi = cur?.europeanAqi ?: pm10.toDouble()
-
-        val (grade, gradeDesc, colorHex) = when {
-            aqi <= 20.0 -> Triple(
-                "좋음",
-                "대기질 상쾌함. 맑고 깨끗해 마음 놓고 활동할 수 있습니다.",
-                "0xFF34A853"
-            )
-            aqi <= 40.0 -> Triple(
-                "보통",
-                "보통의 마일드한 상태입니다. 실내 환기도 원활히 가능한 수준입니다.",
-                "0xFF435E91"
-            )
-            aqi <= 60.0 -> Triple(
-                "나쁨",
-                "민감군은 호흡기 질환 예방을 위해 오랜 실외 일정을 축소하세요.",
-                "0xFFFE8C00"
-            )
-            else -> Triple(
-                "매우나쁨",
-                "황사/초미세경보 최고조! 무리한 유산소 구보나 실외 노출을 중지하세요.",
-                "0xFFD32F2F"
-            )
-        }
-
-        return FineDustInfo(
-            pm10 = pm10,
-            pm25 = pm25,
-            grade = grade,
-            gradeDesc = gradeDesc,
-            statusColorHex = colorHex
-        )
+        return fineDustFrom(resp.current)
     }
 
-    suspend fun getForecast(cityName: String): ForecastResponse = withContext(Dispatchers.IO) {
+    suspend fun getForecast(cityName: String): ForecastResponse = withContext(ioDispatcher) {
         val place = resolvePlace(cityName)
         getForecastForPlace(place)
     }
@@ -190,7 +164,7 @@ class WeatherRepository(
         longitude: Double,
         displayName: String,
         countryCode: String? = null
-    ): ForecastResponse = withContext(Dispatchers.IO) {
+    ): ForecastResponse = withContext(ioDispatcher) {
         getForecastForPlace(
             WeatherPlace(
                 name = displayName.ifBlank { "현재 위치" },
@@ -213,31 +187,28 @@ class WeatherRepository(
             timeZone = tz
         }
 
-        // Find the first slot at or near "now", then stride 3 hours, up to 8 slots total.
-        val firstFutureIndex = hourly.time.indexOfFirst { iso ->
-            val epoch = parseLocalDateTimeToEpoch(iso, tz)
-            epoch != null && epoch >= nowEpoch - 1800
-        }.coerceAtLeast(0)
-
+        // "지금"에 가장 가까운 슬롯부터 3시간 간격으로 최대 8개.
+        // 시각·기온·날씨 코드가 모두 있는 슬롯만 쓴다. Open-Meteo는 값이 없는 시간을 null로
+        // 채우므로, 빈 값을 0℃/맑음으로 메우면 가짜 예보가 화면에 나온다.
+        // 현재 시각(30분 여유)보다 과거인 슬롯은 건너뛴다(전부 과거면 빈 목록).
         val stride = 3
-        val selected = mutableListOf<Int>()
-        var cursor = firstFutureIndex
-        while (selected.size < 8 && cursor < hourly.time.size) {
-            selected.add(cursor)
+        val items = mutableListOf<ForecastItem>()
+        var cursor = hourly.time.indices.firstOrNull { idx ->
+            val epoch = parseLocalDateTimeToEpoch(hourly.time[idx], tz)
+            epoch != null && epoch >= nowEpoch - 1800
+        } ?: hourly.time.size
+        while (items.size < 8 && cursor < hourly.time.size) {
+            val idx = cursor
             cursor += stride
-        }
-
-        val items = selected.map { idx ->
-            val code = hourly.weatherCode.getOrElse(idx) { 0 }
-            val temp = hourly.temperature2m.getOrElse(idx) { 0.0 }
-            val feels = hourly.apparentTemperature.getOrElse(idx) { temp }
-            val humidity = hourly.relativeHumidity2m?.getOrElse(idx) { 60.0 } ?: 60.0
-            val wind = hourly.windSpeed10m?.getOrElse(idx) { 2.0 } ?: 2.0
-            val iso = hourly.time[idx]
-            val epoch = parseLocalDateTimeToEpoch(iso, tz) ?: nowEpoch
+            val epoch = parseLocalDateTimeToEpoch(hourly.time[idx], tz) ?: continue
+            val code = hourly.weatherCode.getOrNull(idx) ?: continue
+            val temp = hourly.temperature2m.getOrNull(idx) ?: continue
+            val feels = hourly.apparentTemperature.getOrNull(idx) ?: temp
+            val humidity = hourly.relativeHumidity2m?.getOrNull(idx) ?: 60.0
+            val wind = hourly.windSpeed10m?.getOrNull(idx) ?: 2.0
             val (mainText, descText) = wmoToMainAndDesc(code)
 
-            ForecastItem(
+            items += ForecastItem(
                 dt = epoch,
                 main = MainTemp(
                     temp = temp,
@@ -340,8 +311,53 @@ class WeatherRepository(
         return hour in 6..18
     }
 
-    private fun nowEpochSeconds(): Long = System.currentTimeMillis() / 1000
+    private fun nowEpochSeconds(): Long = clock()
 }
+
+/**
+ * 대기질 응답을 화면용 등급으로 바꾼다. 등급은 European AQI 기준이다.
+ * AQI가 없으면 PM10 농도(㎍/㎥)를 AQI로 대신 쓰지 않는다(단위가 다름). 값이 없을 때
+ * 0·"좋음"으로 채우면 실제로는 모르는 대기질을 좋다고 안내하게 되므로 "정보 없음"을 돌려준다.
+ * 색상은 android.graphics.Color.parseColor가 읽는 "#RRGGBB" 형식이어야 한다.
+ */
+internal fun fineDustFrom(cur: OpenMeteoAirQualityCurrent?): FineDustInfo {
+    val pm10 = cur?.pm10?.roundToInt()
+    val pm25 = cur?.pm25?.roundToInt()
+    val aqi = cur?.europeanAqi
+        ?: return FineDustInfo.unavailable().copy(pm10 = pm10, pm25 = pm25)
+
+    val (grade, gradeDesc, colorHex) = when {
+        aqi <= 20.0 -> Triple(
+            "좋음",
+            "대기질 상쾌함. 맑고 깨끗해 마음 놓고 활동할 수 있습니다.",
+            "#34A853"
+        )
+        aqi <= 40.0 -> Triple(
+            "보통",
+            "보통의 마일드한 상태입니다. 실내 환기도 원활히 가능한 수준입니다.",
+            "#435E91"
+        )
+        aqi <= 60.0 -> Triple(
+            "나쁨",
+            "민감군은 호흡기 질환 예방을 위해 오랜 실외 일정을 축소하세요.",
+            "#FE8C00"
+        )
+        else -> Triple(
+            "매우나쁨",
+            "황사/초미세경보 최고조! 무리한 유산소 구보나 실외 노출을 중지하세요.",
+            "#D32F2F"
+        )
+    }
+
+    return FineDustInfo(
+        pm10 = pm10,
+        pm25 = pm25,
+        grade = grade,
+        gradeDesc = gradeDesc,
+        statusColorHex = colorHex
+    )
+}
+
 
 private data class WeatherPlace(
     val name: String,

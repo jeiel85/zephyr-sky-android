@@ -1023,7 +1023,7 @@ fun FineDustSection(
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            text = "${fineDust.pm10}",
+                            text = fineDust.pm10?.toString() ?: "-",
                             color = if (isDarkTheme) Color.White else Color(0xFF1A1C1E),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Black
@@ -1058,7 +1058,7 @@ fun FineDustSection(
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            text = "${fineDust.pm25}",
+                            text = fineDust.pm25?.toString() ?: "-",
                             color = if (isDarkTheme) Color.White else Color(0xFF1A1C1E),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Black
