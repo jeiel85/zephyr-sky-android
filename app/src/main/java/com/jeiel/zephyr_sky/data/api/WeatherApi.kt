@@ -31,7 +31,7 @@ interface ForecastApi {
             "wind_speed_10m,wind_direction_10m,surface_pressure,cloud_cover,is_day",
         @Query("hourly") hourly: String =
             "temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m",
-        @Query("daily") daily: String = "sunrise,sunset",
+        @Query("daily") daily: String = "sunrise,sunset,temperature_2m_max,temperature_2m_min",
         @Query("timezone") timezone: String = "auto",
         @Query("forecast_days") forecastDays: Int = 2,
         @Query("wind_speed_unit") windSpeedUnit: String = "ms"

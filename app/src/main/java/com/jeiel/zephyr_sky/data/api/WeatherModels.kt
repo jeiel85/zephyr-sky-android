@@ -72,10 +72,25 @@ data class ForecastResponse(
 
 @JsonClass(generateAdapter = true)
 data class FineDustInfo(
-    val pm10: Int,
-    val pm25: Int,
+    /** null = 해당 값이 응답에 없음(측정값 없음). 0으로 채우지 않는다. */
+    val pm10: Int?,
+    val pm25: Int?,
     val grade: String,
     val gradeDesc: String,
     val statusColorHex: String // e.g. Color Hex strings for custom themed indicators
-)
+) {
+    val isAvailable: Boolean get() = grade != UNAVAILABLE_GRADE
+
+    companion object {
+        const val UNAVAILABLE_GRADE = "정보 없음"
+
+        fun unavailable(): FineDustInfo = FineDustInfo(
+            pm10 = null,
+            pm25 = null,
+            grade = UNAVAILABLE_GRADE,
+            gradeDesc = "대기질 정보를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.",
+            statusColorHex = "#9E9E9E"
+        )
+    }
+}
 

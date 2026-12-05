@@ -2,12 +2,15 @@ package com.jeiel.zephyr_sky.ui.weather
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jeiel.zephyr_sky.data.api.CurrentWeatherResponse
 import com.jeiel.zephyr_sky.data.api.ForecastResponse
 import com.jeiel.zephyr_sky.data.api.FineDustInfo
 import com.jeiel.zephyr_sky.data.repository.WeatherRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -79,6 +82,13 @@ class WeatherViewModel(
     val currentCity: StateFlow<String> = _currentCity.asStateFlow()
 
     private var currentCoordinates: SelectedCoordinates? = null
+
+    /**
+     * 진행 중인 날씨 요청. 새 요청이 시작되면 이전 요청을 취소한다. 그러지 않으면 늦게 끝난
+     * 이전 요청(예: init의 기본 도시 "서울")이 새로 고른 도시의 결과를 덮어써, 화면의 도시
+     * 이름과 실제 날씨가 서로 다른 곳을 가리키게 된다.
+     */
+    private var weatherJob: Job? = null
 
     private val _tempNotificationEnabled = MutableStateFlow(true)
     val tempNotificationEnabled: StateFlow<Boolean> = _tempNotificationEnabled.asStateFlow()
@@ -153,7 +163,8 @@ class WeatherViewModel(
     }
 
     fun selectCurrentLocation(context: Context) {
-        viewModelScope.launch {
+        weatherJob?.cancel()
+        weatherJob = viewModelScope.launch {
             _uiState.value = WeatherUiState.Loading
             try {
                 val selection = DeviceLocationResolver.resolve(context.applicationContext)
@@ -166,7 +177,14 @@ class WeatherViewModel(
                     latitude = selection.latitude,
                     longitude = selection.longitude
                 )
-                fetchWeather(selection.latitude, selection.longitude, selection.displayName)
+                loadWeather(
+                    fetchCurrent = { repository.getCurrentWeather(selection.latitude, selection.longitude, selection.displayName) },
+                    fetchForecast = { repository.getForecast(selection.latitude, selection.longitude, selection.displayName) },
+                    fetchFineDust = { repository.getFineDust(selection.latitude, selection.longitude) },
+                    fallbackMessage = "현재 위치의 날씨 정보 수집 중 에러가 발생했습니다."
+                )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = WeatherUiState.Error(
                     e.localizedMessage ?: "현재 위치를 확인할 수 없습니다."
@@ -252,7 +270,7 @@ class WeatherViewModel(
 
     fun triggerMockFineDustPush(context: Context, fineDust: FineDustInfo) {
         val title = "💨 미세먼지 수치 경보알림"
-        val desc = "현재 대기 상태가 [${fineDust.grade}] 등급입니다. PM10: ${fineDust.pm10}㎍/㎥, PM2.5: ${fineDust.pm25}㎍/㎥. ${fineDust.gradeDesc}"
+        val desc = "현재 대기 상태가 [${fineDust.grade}] 등급입니다. PM10: ${fineDust.pm10 ?: "-"}㎍/㎥, PM2.5: ${fineDust.pm25 ?: "-"}㎍/㎥. ${fineDust.gradeDesc}"
         WeatherNotificationHelper.showFineDustAlertNotification(context, title, desc)
     }
 
@@ -265,50 +283,72 @@ class WeatherViewModel(
     }
 
     fun fetchWeather(city: String) {
-        viewModelScope.launch {
-            _uiState.value = WeatherUiState.Loading
-            try {
-                // Fetch both weather, forecast, and fine dust in parallel using coroutines
-                val currentWeather = repository.getCurrentWeather(city)
-                val forecast = repository.getForecast(city)
-                val fineDust = repository.getFineDust(city)
-                val isConfigured = repository.isApiKeyConfigured()
-                
-                _uiState.value = WeatherUiState.Success(
-                    currentWeather = currentWeather,
-                    forecast = forecast,
-                    fineDust = fineDust,
-                    isApiKeyConfigured = isConfigured
-                )
-            } catch (e: Exception) {
-                _uiState.value = WeatherUiState.Error(
-                    e.localizedMessage ?: "날씨 정보 수집 중 에러가 발생했습니다."
-                )
-            }
-        }
+        launchWeatherLoad(
+            fetchCurrent = { repository.getCurrentWeather(city) },
+            fetchForecast = { repository.getForecast(city) },
+            fetchFineDust = { repository.getFineDust(city) },
+            fallbackMessage = "날씨 정보 수집 중 에러가 발생했습니다."
+        )
     }
 
     private fun fetchWeather(latitude: Double, longitude: Double, displayName: String) {
-        viewModelScope.launch {
-            _uiState.value = WeatherUiState.Loading
-            try {
-                val currentWeather = repository.getCurrentWeather(latitude, longitude, displayName)
-                val forecast = repository.getForecast(latitude, longitude, displayName)
-                val fineDust = repository.getFineDust(latitude, longitude)
-                val isConfigured = repository.isApiKeyConfigured()
+        launchWeatherLoad(
+            fetchCurrent = { repository.getCurrentWeather(latitude, longitude, displayName) },
+            fetchForecast = { repository.getForecast(latitude, longitude, displayName) },
+            fetchFineDust = { repository.getFineDust(latitude, longitude) },
+            fallbackMessage = "현재 위치의 날씨 정보 수집 중 에러가 발생했습니다."
+        )
+    }
 
-                _uiState.value = WeatherUiState.Success(
-                    currentWeather = currentWeather,
-                    forecast = forecast,
-                    fineDust = fineDust,
-                    isApiKeyConfigured = isConfigured
-                )
-            } catch (e: Exception) {
-                _uiState.value = WeatherUiState.Error(
-                    e.localizedMessage ?: "현재 위치의 날씨 정보 수집 중 에러가 발생했습니다."
-                )
-            }
+    private fun launchWeatherLoad(
+        fetchCurrent: suspend () -> CurrentWeatherResponse,
+        fetchForecast: suspend () -> ForecastResponse,
+        fetchFineDust: suspend () -> FineDustInfo,
+        fallbackMessage: String
+    ) {
+        weatherJob?.cancel()
+        weatherJob = viewModelScope.launch {
+            loadWeather(fetchCurrent, fetchForecast, fetchFineDust, fallbackMessage)
         }
+    }
+
+    private suspend fun loadWeather(
+        fetchCurrent: suspend () -> CurrentWeatherResponse,
+        fetchForecast: suspend () -> ForecastResponse,
+        fetchFineDust: suspend () -> FineDustInfo,
+        fallbackMessage: String
+    ) {
+        _uiState.value = WeatherUiState.Loading
+        try {
+            val currentWeather = fetchCurrent()
+            val forecast = fetchForecast()
+            // 대기질은 별도 서버(air-quality-api)에서 온다. 그 서버만 실패했을 때 날씨 화면
+            // 전체를 오류로 만들지 않고, 대기질 칸에 "정보 없음"을 표시한다.
+            val fineDust = try {
+                fetchFineDust()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "대기질 정보를 불러오지 못했습니다.", e)
+                FineDustInfo.unavailable()
+            }
+
+            _uiState.value = WeatherUiState.Success(
+                currentWeather = currentWeather,
+                forecast = forecast,
+                fineDust = fineDust,
+                isApiKeyConfigured = repository.isApiKeyConfigured()
+            )
+        } catch (e: CancellationException) {
+            // 더 새로운 요청으로 대체됐거나 ViewModel이 정리됨 — 상태를 오류로 덮어쓰지 않는다.
+            throw e
+        } catch (e: Exception) {
+            _uiState.value = WeatherUiState.Error(e.localizedMessage ?: fallbackMessage)
+        }
+    }
+
+    private companion object {
+        const val TAG = "WeatherViewModel"
     }
 }
 
