@@ -1,5 +1,66 @@
 # 프로젝트 이력 관리 (HISTORY.md)
 
+## [2026-12-26] 완성도 결함 수정 및 v2.0.8 릴리즈 준비
+
+### 작업
+- 동작하지 않는 기능 제거: "실시간 날씨 속보/경보 수신" 스위치(값만 저장), "발송 테스트" 버튼 3개와 하드코딩된 예시 경보(`triggerMockWeatherPush`, `triggerMockFineDustPush`), 알림 채널 `weather_alerts`.
+- 현재 기온 알림: 기본값 꺼짐, 권한은 스위치를 켤 때만 요청, 권한이 없으면 스위치를 켜진 것처럼 보이지 않게 하고 안내와 알림 설정 버튼 표시, 알림에 기준 시각 표시, 고정 ID 한 개로 갱신, 전용 단색 아이콘 `ic_stat_weather`.
+- 설정 저장을 `WeatherSettingsStore`로 분리하고 `WeatherViewModel`이 만들어질 때 한 번만 읽음(`WeatherViewModel.factory`). 구성 변경 때마다 설정을 다시 읽고 날씨를 다시 조회하던 것, 시작 시 서울을 먼저 조회하던 것을 없앰.
+- 도시는 조회에 성공했을 때만 저장.
+- 오류 문구를 예외 종류별 한글 안내로 교체(`userFacingErrorMessage`, `CityNotFoundException`, `LocationUnavailableException`).
+- 헤더 날짜·시각과 시간별 예보를 조회한 지역의 시간대로 표시(`CurrentWeatherResponse.timeZoneId`, `formatInTimeZone`).
+- 구름량·일출·일몰 줄과 AQI 수치 표시 추가. 일출·일몰이 없을 때 06:00/18:00으로 채우던 것을 제거.
+- 위치 권한 거부 시 안내와 앱 설정 버튼 표시.
+- `allowBackup="false"`, `backup_rules.xml`·`data_extraction_rules.xml`에서 SharedPreferences 제외.
+- 문서: `PLAY_STORE.md` 재작성, `PLAY_CONSOLE_INTAKE.md`·개인정보 처리방침·README·ROADMAP을 실제 동작에 맞춤.
+- 단위 테스트 추가: 설정 로드·검색 저장·오류 문구·시간대(`WeatherViewModelTest`), 일출·일몰·시간대·AQI(`WeatherRepositoryResponseTest`), 알림(`WeatherNotificationHelperTest`), 액티비티 실행과 재생성(`MainActivityLaunchTest`).
+- 앱 내부 버전을 `2.0.8` / `versionCode 208`로 bump, `CHANGELOG.md`·`docs/releases/v2.0.8.md`·`play_store/release_notes/v2.0.8.txt` 작성, `DEPLOYMENT.md` 버전 예시 갱신.
+
+### 결정
+- 백그라운드 경보 알림은 만들지 않고 스위치와 약속 문구를 제거함. 구현하려면 주기 작업(WorkManager)과 경보 기준이 필요해 제품 결정 사항으로 남김.
+- 현재 기온 알림은 유지하되 "상시·실시간"이 아니라는 점을 설명과 알림 본문에 적음. 백그라운드 갱신은 추가하지 않음.
+- 현재 기온 알림의 기본값을 꺼짐으로 바꿈. 기본값이 켜짐이면 첫 실행에서 맥락 없이 알림 권한을 요청하게 되기 때문. 스위치를 바꾼 적 없는 기존 사용자는 업데이트 후 꺼짐 상태가 됨.
+- 기존 테스트(`WeatherViewModel(repository)`로 만들어 서울 조회를 기대)를 바꾸지 않도록, 설정은 생성자 주입(`settingsStore`, 기본값 null)으로 넣음.
+- 대기질 4등급 구분(유럽 AQI ≤20/≤40/≤60/초과)은 그대로 둠.
+
+### 변경 파일
+- `app/src/main/java/com/jeiel/zephyr_sky/MainActivity.kt`
+- `app/src/main/java/com/jeiel/zephyr_sky/data/api/WeatherModels.kt`
+- `app/src/main/java/com/jeiel/zephyr_sky/data/repository/WeatherRepository.kt`
+- `app/src/main/java/com/jeiel/zephyr_sky/ui/weather/DeviceLocationResolver.kt`
+- `app/src/main/java/com/jeiel/zephyr_sky/ui/weather/WeatherNotificationHelper.kt`
+- `app/src/main/java/com/jeiel/zephyr_sky/ui/weather/WeatherScreen.kt`
+- `app/src/main/java/com/jeiel/zephyr_sky/ui/weather/WeatherSettingsStore.kt` (신규)
+- `app/src/main/java/com/jeiel/zephyr_sky/ui/weather/WeatherViewModel.kt`
+- `app/src/main/res/drawable/ic_stat_weather.xml` (신규)
+- `app/src/main/res/xml/backup_rules.xml`, `data_extraction_rules.xml`
+- `app/src/main/AndroidManifest.xml`
+- `app/src/test/java/com/jeiel/zephyr_sky/WeatherViewModelTest.kt`, `WeatherRepositoryResponseTest.kt`
+- `app/src/test/java/com/jeiel/zephyr_sky/WeatherNotificationHelperTest.kt`, `MainActivityLaunchTest.kt` (신규)
+- `app/build.gradle.kts`
+- `README.md`, `ROADMAP.md`, `PLAY_STORE.md`, `PRIVACY_POLICY.md`, `DEPLOYMENT.md`, `CHANGELOG.md`, `HISTORY.md`
+- `play_store/listing/PLAY_CONSOLE_INTAKE.md`
+- `website/index.html`, `website/privacy-policy.html`
+- `docs/releases/v2.0.8.md`
+- `play_store/release_notes/v2.0.8.txt`
+
+### 검증
+- 로컬: Gradle 빌드와 에뮬레이터·기기 실행은 하지 않음(램 부족).
+- 로컬: Play 출시 노트를 워크플로와 같은 방식으로 추출해 길이 확인(ko 328자/en 490자, 한도 500자).
+- CI: PR #69의 `Android CI`에서 단위 테스트와 디버그 빌드 통과.
+- CI: 에뮬레이터 앱 실행 스모크는 main에서도 2026-11-27부터 실패 중. 러너의 에뮬레이터가 `-accel off`로 실행돼 "A hardware CPU accelerator is required" 오류로 부팅하지 못함. 이번 변경과 무관해 고치지 않음.
+- 실제 기기에서 확인하지 않은 것: 권한 요청·거부 흐름, 알림 모양과 아이콘, 설정 화면 이동, 구름량·일출·일몰 줄과 권한 안내의 배치, 해외 도시의 시각 표시, 옛 알림 채널 삭제.
+
+### 결과
+- v2.0.8 릴리즈 준비 PR 작성. 태그 push, GitHub Release, Play 업로드는 이 작업에 포함하지 않음.
+
+### 후속 작업
+- 실제 기기에서 위 항목 확인 후 PR 머지, `v2.0.8` 태그 push. 태그를 push하면 `release.yml`과 `play-release.yml`이 함께 실행됨.
+- Play Console의 스토어 문구와 데이터 안전 답변을 `PLAY_CONSOLE_INTAKE.md` §2·§4.8과 대조(대략적인 위치 수집 포함). 스크린샷을 실제 화면으로 교체.
+- `ci.yml`의 에뮬레이터 스모크 작업에 KVM 사용 설정이 없어 계속 실패함. 고치거나 작업을 정리할지 결정.
+- 제품 결정이 필요한 것: 백그라운드 경보 알림, 홈 화면 위젯, 즐겨찾기, 자외선 지수·일별 예보, 영어 화면 문구.
+- 정리 후보: 쓰지 않는 Flutter 테스트(`test/*.dart`), `.env.example`의 쓰지 않는 키 이름, `metadata.json`, 쓰지 않는 Room·Firebase BOM 의존성, `ACCESS_NETWORK_STATE` 권한, `AGENTS.md` 부록의 옛 경로.
+
 ## [2026-12-25] 런처 아이콘 교체 및 v2.0.7 릴리즈 준비
 
 ### 작업

@@ -34,8 +34,9 @@ data class Clouds(
 @JsonClass(generateAdapter = true)
 data class SysInfo(
     val country: String,
-    val sunrise: Long,
-    val sunset: Long
+    /** 일출·일몰 시각(epoch 초). 응답에 없으면 null — 시각을 지어내지 않는다. */
+    val sunrise: Long?,
+    val sunset: Long?
 )
 
 @JsonClass(generateAdapter = true)
@@ -46,7 +47,9 @@ data class CurrentWeatherResponse(
     val wind: Wind,
     val clouds: Clouds,
     val sys: SysInfo,
-    val dt: Long
+    val dt: Long,
+    /** 조회한 지역의 시간대 ID(예: "Asia/Seoul"). 화면의 날짜·시각은 이 시간대로 표시한다. */
+    val timeZoneId: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -77,7 +80,9 @@ data class FineDustInfo(
     val pm25: Int?,
     val grade: String,
     val gradeDesc: String,
-    val statusColorHex: String // e.g. Color Hex strings for custom themed indicators
+    val statusColorHex: String, // e.g. Color Hex strings for custom themed indicators
+    /** European AQI 값. 응답에 없으면 null. */
+    val aqi: Int? = null
 ) {
     val isAvailable: Boolean get() = grade != UNAVAILABLE_GRADE
 

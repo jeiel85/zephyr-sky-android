@@ -96,11 +96,9 @@ class WeatherRepository(
         val conditionId = wmoToConditionId(cur.weatherCode)
         val (conditionMain, conditionDesc) = wmoToMainAndDesc(cur.weatherCode)
         val icon = wmoToIcon(cur.weatherCode, cur.isDay == 1)
-        val firstDailyDate = resp.daily?.time?.firstOrNull()
+        // 일출·일몰이 응답에 없으면 06:00/18:00 같은 값을 지어내지 않고 null로 둔다.
         val sunriseEpoch = parseLocalDateTimeToEpoch(resp.daily?.sunrise?.firstOrNull(), tz)
-            ?: epochAtLocalTime(firstDailyDate, 6, 0, tz)
         val sunsetEpoch = parseLocalDateTimeToEpoch(resp.daily?.sunset?.firstOrNull(), tz)
-            ?: epochAtLocalTime(firstDailyDate, 18, 0, tz)
         // 오늘의 실제 최고/최저(daily[0]). 응답에 없으면 값을 지어내지 않고 현재 기온을 쓴다.
         val todayMax = resp.daily?.temperature2mMax?.firstOrNull()
         val todayMin = resp.daily?.temperature2mMin?.firstOrNull()
@@ -130,7 +128,8 @@ class WeatherRepository(
                 sunrise = sunriseEpoch,
                 sunset = sunsetEpoch
             ),
-            dt = parseLocalDateTimeToEpoch(cur.time, tz) ?: nowEpochSeconds()
+            dt = parseLocalDateTimeToEpoch(cur.time, tz) ?: nowEpochSeconds(),
+            timeZoneId = tz.id
         )
     }
 
@@ -252,7 +251,7 @@ class WeatherRepository(
             } else {
                 null
             }
-            ?: throw IllegalArgumentException("도시를 찾을 수 없습니다: $cityName")
+            ?: throw CityNotFoundException(trimmed)
         return result.toWeatherPlace()
     }
 
@@ -287,24 +286,6 @@ class WeatherRepository(
         return null
     }
 
-    private fun epochAtLocalTime(dateOnly: String?, hour: Int, minute: Int, tz: TimeZone): Long {
-        if (dateOnly.isNullOrBlank()) return nowEpochSeconds()
-        return try {
-            val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = tz }
-            val date = fmt.parse(dateOnly) ?: return nowEpochSeconds()
-            val cal = Calendar.getInstance(tz).apply {
-                time = date
-                set(Calendar.HOUR_OF_DAY, hour)
-                set(Calendar.MINUTE, minute)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            cal.timeInMillis / 1000
-        } catch (_: Exception) {
-            nowEpochSeconds()
-        }
-    }
-
     private fun isDayHour(epochSec: Long, tz: TimeZone): Boolean {
         val cal = Calendar.getInstance(tz).apply { timeInMillis = epochSec * 1000 }
         val hour = cal.get(Calendar.HOUR_OF_DAY)
@@ -329,22 +310,22 @@ internal fun fineDustFrom(cur: OpenMeteoAirQualityCurrent?): FineDustInfo {
     val (grade, gradeDesc, colorHex) = when {
         aqi <= 20.0 -> Triple(
             "좋음",
-            "대기질 상쾌함. 맑고 깨끗해 마음 놓고 활동할 수 있습니다.",
+            "대기질이 좋습니다. 야외 활동에 지장이 없습니다.",
             "#34A853"
         )
         aqi <= 40.0 -> Triple(
             "보통",
-            "보통의 마일드한 상태입니다. 실내 환기도 원활히 가능한 수준입니다.",
+            "대기질이 보통입니다. 평소처럼 활동해도 괜찮습니다.",
             "#435E91"
         )
         aqi <= 60.0 -> Triple(
             "나쁨",
-            "민감군은 호흡기 질환 예방을 위해 오랜 실외 일정을 축소하세요.",
+            "대기질이 나쁩니다. 호흡기가 민감하다면 장시간 야외 활동을 줄이세요.",
             "#FE8C00"
         )
         else -> Triple(
             "매우나쁨",
-            "황사/초미세경보 최고조! 무리한 유산소 구보나 실외 노출을 중지하세요.",
+            "대기질이 매우 나쁩니다. 야외 활동을 줄이고 외출할 때는 마스크를 쓰세요.",
             "#D32F2F"
         )
     }
@@ -354,9 +335,15 @@ internal fun fineDustFrom(cur: OpenMeteoAirQualityCurrent?): FineDustInfo {
         pm25 = pm25,
         grade = grade,
         gradeDesc = gradeDesc,
-        statusColorHex = colorHex
+        statusColorHex = colorHex,
+        aqi = aqi.roundToInt()
     )
 }
+
+/** 검색어에 해당하는 도시가 없을 때 던진다. 메시지는 화면에 그대로 보여 줄 한글 안내다. */
+class CityNotFoundException(val query: String) : Exception(
+    "'$query'에 해당하는 도시를 찾지 못했습니다. 철자를 확인하거나 영문 이름으로 검색해 보세요."
+)
 
 
 private data class WeatherPlace(

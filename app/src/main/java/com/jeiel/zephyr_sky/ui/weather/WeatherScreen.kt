@@ -1,7 +1,13 @@
 package com.jeiel.zephyr_sky.ui.weather
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -23,6 +29,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -42,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.jeiel.zephyr_sky.data.api.CurrentWeatherResponse
 import com.jeiel.zephyr_sky.data.api.ForecastItem
 import com.jeiel.zephyr_sky.data.api.ForecastResponse
@@ -85,48 +93,84 @@ fun WeatherScreen(
 
     val context = androidx.compose.ui.platform.LocalContext.current
 
-    var hasNotificationPermission by remember {
-        mutableStateOf(
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                ContextCompat.checkSelfPermission(
-                    context, Manifest.permission.POST_NOTIFICATIONS
-                ) == PackageManager.PERMISSION_GRANTED
-            } else {
-                true
-            }
-        )
-    }
+    val tempNotificationEnabled by viewModel.tempNotificationEnabled.collectAsState()
 
+    var canPostNotifications by remember {
+        mutableStateOf(WeatherNotificationHelper.canPostNotifications(context))
+    }
     var hasLocationPermission by remember {
         mutableStateOf(DeviceLocationResolver.hasLocationPermission(context))
+    }
+    // 권한을 거부당했을 때 이유와 설정으로 가는 길을 보여 주기 위한 표시.
+    var notificationPermissionDenied by rememberSaveable { mutableStateOf(false) }
+    var locationPermissionDenied by rememberSaveable { mutableStateOf(false) }
+
+    // 기기 설정에서 권한을 바꾸고 돌아왔을 때 화면이 옛 상태를 붙들고 있지 않게 한다.
+    LifecycleResumeEffect(Unit) {
+        canPostNotifications = WeatherNotificationHelper.canPostNotifications(context)
+        hasLocationPermission = DeviceLocationResolver.hasLocationPermission(context)
+        if (canPostNotifications) notificationPermissionDenied = false
+        if (hasLocationPermission) locationPermissionDenied = false
+        onPauseOrDispose { }
     }
 
     val notificationPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
     ) { isGranted ->
-        hasNotificationPermission = isGranted
+        canPostNotifications = WeatherNotificationHelper.canPostNotifications(context)
+        if (isGranted && canPostNotifications) {
+            notificationPermissionDenied = false
+            viewModel.setTempNotificationEnabled(true)
+        } else {
+            notificationPermissionDenied = true
+        }
     }
 
     val locationPermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
         hasLocationPermission = grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        locationPermissionDenied = !hasLocationPermission
         if (hasLocationPermission) {
             viewModel.selectCurrentLocation(context)
         }
     }
 
-    LaunchedEffect(Unit) {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    // 알림 권한은 앱을 열 때가 아니라 사용자가 현재 기온 알림을 켤 때만 요청한다.
+    val onTempNotificationToggle: (Boolean) -> Unit = { wantEnabled ->
+        when {
+            !wantEnabled -> {
+                notificationPermissionDenied = false
+                viewModel.setTempNotificationEnabled(false)
+            }
+            WeatherNotificationHelper.canPostNotifications(context) -> {
+                canPostNotifications = true
+                viewModel.setTempNotificationEnabled(true)
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED -> {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            // 권한은 있지만 기기 설정에서 이 앱의 알림을 꺼 둔 경우.
+            else -> {
+                notificationPermissionDenied = true
+            }
         }
+    }
+
+    LaunchedEffect(Unit) {
         WeatherNotificationHelper.createNotificationChannels(context)
     }
 
     val successState = uiState as? WeatherUiState.Success
-    LaunchedEffect(successState, isFahrenheit) {
-        if (successState != null && hasNotificationPermission) {
-            viewModel.updateCurrentTempNotification(context, successState)
+    LaunchedEffect(successState, isFahrenheit, tempNotificationEnabled, canPostNotifications) {
+        if (tempNotificationEnabled && canPostNotifications) {
+            if (successState != null) {
+                viewModel.updateCurrentTempNotification(context, successState)
+            }
+        } else {
+            WeatherNotificationHelper.clearCurrentTempNotification(context)
         }
     }
 
@@ -206,7 +250,7 @@ fun WeatherScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
                             .background(if (isDarkTheme) Color(0xFF3B485A) else Color(0xFFD3E4FF))
-                            .clickable { viewModel.toggleTempUnit(context) }
+                            .clickable { viewModel.toggleTempUnit() }
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         Row(
@@ -254,7 +298,7 @@ fun WeatherScreen(
                     trailingIcon = {
                         IconButton(
                             onClick = {
-                                viewModel.searchCity(context)
+                                viewModel.searchCity()
                                 keyboardController?.hide()
                             },
                             modifier = Modifier.testTag("search_button")
@@ -264,7 +308,7 @@ fun WeatherScreen(
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = {
-                        viewModel.searchCity(context)
+                        viewModel.searchCity()
                         keyboardController?.hide()
                     })
                 )
@@ -307,6 +351,17 @@ fun WeatherScreen(
                     )
                 }
 
+                if (locationPermissionDenied) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    PermissionHint(
+                        message = "위치 권한이 없어 현재 위치의 날씨를 볼 수 없습니다. 도시 이름으로 검색하거나, 앱 설정에서 위치 권한을 허용해 주세요.",
+                        actionLabel = "앱 설정 열기",
+                        onAction = { openAppSettings(context, notificationSettings = false) },
+                        isDarkTheme = isDarkTheme,
+                        modifier = Modifier.testTag("location_permission_hint")
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Render Content base on State Machine
@@ -338,8 +393,11 @@ fun WeatherScreen(
                                 weatherId = weatherId,
                                 onRefresh = { viewModel.refresh() },
                                 viewModel = viewModel,
-                                stateSuccess = state,
-                                isDarkTheme = isDarkTheme
+                                isDarkTheme = isDarkTheme,
+                                tempNotificationChecked = tempNotificationEnabled && canPostNotifications,
+                                notificationBlocked = notificationPermissionDenied,
+                                onTempNotificationToggle = onTempNotificationToggle,
+                                onOpenNotificationSettings = { openAppSettings(context, notificationSettings = true) }
                             )
                         }
                         is WeatherUiState.Error -> {
@@ -395,8 +453,11 @@ fun WeatherContentBlock(
     weatherId: Int,
     onRefresh: () -> Unit,
     viewModel: WeatherViewModel,
-    stateSuccess: WeatherUiState.Success,
-    isDarkTheme: Boolean = false
+    isDarkTheme: Boolean = false,
+    tempNotificationChecked: Boolean = false,
+    notificationBlocked: Boolean = false,
+    onTempNotificationToggle: (Boolean) -> Unit = {},
+    onOpenNotificationSettings: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -409,9 +470,12 @@ fun WeatherContentBlock(
         }
 
         // Current Location & Timestamp Panel
-        val timeFormat = SimpleDateFormat("EE, MMM dd | HH:mm", Locale.getDefault())
-        val formattedTime = remember(current.dt) {
-            timeFormat.format(Date(current.dt * 1000))
+        // 날짜·시각은 기기 시간대가 아니라 조회한 지역의 시간대로 표시한다(시간별 예보와 같은 기준).
+        val placeTimeZone = remember(current.timeZoneId) {
+            current.timeZoneId?.let { TimeZone.getTimeZone(it) } ?: TimeZone.getDefault()
+        }
+        val formattedTime = remember(current.dt, placeTimeZone) {
+            formatInTimeZone(current.dt, "EE, MMM dd | HH:mm", placeTimeZone)
         }
 
         Row(
@@ -581,14 +645,14 @@ fun WeatherContentBlock(
         ) {
             EditorialGridItem(
                 icon = Icons.Default.WaterDrop,
-                label = "HUMIDITY",
+                label = "습도",
                 value = "${current.main.humidity.roundToInt()}%",
                 isDarkTheme = isDarkTheme,
                 modifier = Modifier.weight(1f)
             )
             EditorialGridItem(
                 icon = Icons.Default.Air,
-                label = "WIND SPEED",
+                label = "풍속",
                 value = "${current.wind.speed} m/s",
                 isDarkTheme = isDarkTheme,
                 modifier = Modifier.weight(1f)
@@ -601,19 +665,28 @@ fun WeatherContentBlock(
         ) {
             EditorialGridItem(
                 icon = Icons.Default.Thermostat,
-                label = "FEELS LIKE",
+                label = "체감 온도",
                 value = formatTemp(current.main.feels_like),
                 isDarkTheme = isDarkTheme,
                 modifier = Modifier.weight(1f)
             )
             EditorialGridItem(
                 icon = Icons.Default.Compress,
-                label = "PRESSURE",
+                label = "기압",
                 value = "${current.main.pressure.roundToInt()} hPa",
                 isDarkTheme = isDarkTheme,
                 modifier = Modifier.weight(1f)
             )
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        SkyDetailRow(
+            cloudCover = "${current.clouds.all}%",
+            sunrise = current.sys.sunrise?.let { formatInTimeZone(it, "HH:mm", placeTimeZone) } ?: "-",
+            sunset = current.sys.sunset?.let { formatInTimeZone(it, "HH:mm", placeTimeZone) } ?: "-",
+            isDarkTheme = isDarkTheme
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -642,7 +715,7 @@ fun WeatherContentBlock(
                 contentPadding = PaddingValues(horizontal = 2.dp)
             ) {
                 items(forecast.list) { item ->
-                    HourlyForecastItem(item = item, isFahrenheit = isFahrenheit, isDarkTheme = isDarkTheme)
+                    HourlyForecastItem(item = item, isFahrenheit = isFahrenheit, isDarkTheme = isDarkTheme, timeZone = placeTimeZone)
                 }
             }
         }
@@ -650,7 +723,104 @@ fun WeatherContentBlock(
         Spacer(modifier = Modifier.height(24.dp))
 
         // Trigger Control & Settings Section for local system dispatches
-        NotificationControlSection(viewModel = viewModel, successState = stateSuccess, isDarkTheme = isDarkTheme)
+        NotificationControlSection(
+            viewModel = viewModel,
+            isDarkTheme = isDarkTheme,
+            tempNotificationChecked = tempNotificationChecked,
+            notificationBlocked = notificationBlocked,
+            onTempNotificationToggle = onTempNotificationToggle,
+            onOpenNotificationSettings = onOpenNotificationSettings
+        )
+    }
+}
+
+/** epoch 초를 지정한 시간대의 시각 문자열로 바꾼다. */
+internal fun formatInTimeZone(epochSeconds: Long, pattern: String, timeZone: TimeZone): String =
+    SimpleDateFormat(pattern, Locale.getDefault())
+        .apply { this.timeZone = timeZone }
+        .format(Date(epochSeconds * 1000))
+
+/** 이 앱의 시스템 설정 화면(알림 설정 또는 앱 정보)을 연다. */
+private fun openAppSettings(context: Context, notificationSettings: Boolean) {
+    val intent = if (notificationSettings && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    }
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        // 설정 화면을 제공하지 않는 기기. 안내 문구는 화면에 이미 보이므로 추가로 할 일은 없다.
+    }
+}
+
+/** 권한이 없어 기능을 쓸 수 없을 때 이유와 설정으로 가는 버튼을 보여 준다. */
+@Composable
+fun PermissionHint(
+    message: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    isDarkTheme: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = message,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            color = if (isDarkTheme) Color(0xFFBAC3D4) else Color(0xFF74777F)
+        )
+        TextButton(
+            onClick = onAction,
+            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = actionLabel,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isDarkTheme) Color(0xFFD3E4FF) else Color(0xFF435E91)
+            )
+        }
+    }
+}
+
+/** 구름량과 일출·일몰 시각을 한 줄로 보여 준다. */
+@Composable
+fun SkyDetailRow(
+    cloudCover: String,
+    sunrise: String,
+    sunset: String,
+    isDarkTheme: Boolean = false
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(32.dp))
+            .background(if (isDarkTheme) Color(0xFF1E2025) else Color(0xFFF1F0F7))
+            .padding(horizontal = 18.dp, vertical = 16.dp)
+            .testTag("sky_detail_row"),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        listOf("구름량" to cloudCover, "일출" to sunrise, "일몰" to sunset).forEach { (label, value) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    color = if (isDarkTheme) Color(0xFFBAC3D4) else Color(0xFF435E91),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = value,
+                    color = if (isDarkTheme) Color(0xFFF1F0F7) else Color(0xFF1A1C1E),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
     }
 }
 
@@ -713,17 +883,11 @@ fun EditorialGridItem(
 fun HourlyForecastItem(
     item: ForecastItem,
     isFahrenheit: Boolean,
-    isDarkTheme: Boolean = false
+    isDarkTheme: Boolean = false,
+    timeZone: TimeZone = TimeZone.getDefault()
 ) {
-    val inputFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-    val outputFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-    val timeLabel = remember(item.dt_txt) {
-        try {
-            val date = inputFormat.parse(item.dt_txt)
-            if (date != null) outputFormat.format(date) else ""
-          } catch (e: Exception) {
-            ""
-        }
+    val timeLabel = remember(item.dt, timeZone) {
+        formatInTimeZone(item.dt, "HH:mm", timeZone)
     }
 
     val tempVal = if (isFahrenheit) (item.main.temp * 1.8 + 32) else item.main.temp
@@ -958,7 +1122,7 @@ fun FineDustSection(
         ) {
             Column {
                 Text(
-                    text = "대기 오염 정보 뉴스레터",
+                    text = "대기질 · 유럽 AQI 기준",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (isDarkTheme) Color(0xFFBAC3D4) else Color(0xFF435E91),
@@ -966,7 +1130,7 @@ fun FineDustSection(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "AIR QUALITY REPORT",
+                    text = fineDust.aqi?.let { "AQI $it" } ?: "AQI -",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Black,
                     color = if (isDarkTheme) Color.White else Color(0xFF1A1C1E)
@@ -1090,12 +1254,12 @@ fun FineDustSection(
 @Composable
 fun NotificationControlSection(
     viewModel: WeatherViewModel,
-    successState: WeatherUiState.Success,
-    isDarkTheme: Boolean = false
+    isDarkTheme: Boolean = false,
+    tempNotificationChecked: Boolean = false,
+    notificationBlocked: Boolean = false,
+    onTempNotificationToggle: (Boolean) -> Unit = {},
+    onOpenNotificationSettings: () -> Unit = {}
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val tempNotifEnabled by viewModel.tempNotificationEnabled.collectAsState()
-    val autoAlertsEnabled by viewModel.autoAlertsEnabled.collectAsState()
 
     Column(
         modifier = Modifier
@@ -1136,7 +1300,7 @@ fun NotificationControlSection(
                                 if (isDarkTheme) Color(0xFF2B2D35) else Color.White
                             }
                         )
-                        .clickable { viewModel.selectDarkThemeSetting(setting, context) }
+                        .clickable { viewModel.selectDarkThemeSetting(setting) }
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1160,23 +1324,16 @@ fun NotificationControlSection(
 
         // Label Header
         Text(
-            text = "기보 알림 설정 및 발송 테스트",
+            text = "알림 설정",
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = if (isDarkTheme) Color(0xFFBAC3D4) else Color(0xFF435E91),
             letterSpacing = 1.sp
         )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = "NOTIFICATIONS MANAGER",
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Black,
-            color = if (isDarkTheme) Color.White else Color(0xFF1A1C1E)
-        )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // Toggle Switch 1: Current temp status bar notification
+        // 현재 기온 알림 스위치
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1184,13 +1341,13 @@ fun NotificationControlSection(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "알림창 현재 기온 상시 고정",
+                    text = "현재 기온 알림",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (isDarkTheme) Color.White else Color(0xFF1A1C1E)
                 )
                 Text(
-                    text = "단말 상단 알림 바에 현재 위치 기온 정보를 실시간 상시 고정 표시합니다.",
+                    text = "앱을 열거나 새로고침했을 때의 기온을 알림창에 고정해 둡니다. 앱이 닫혀 있는 동안에는 갱신되지 않습니다.",
                     fontSize = 11.sp,
                     color = if (isDarkTheme) Color(0xFFBAC3D4) else Color(0xFF74777F),
                     lineHeight = 14.sp
@@ -1198,8 +1355,9 @@ fun NotificationControlSection(
             }
             Spacer(modifier = Modifier.width(16.dp))
             Switch(
-                checked = tempNotifEnabled,
-                onCheckedChange = { viewModel.setTempNotificationEnabled(it, context, successState) },
+                checked = tempNotificationChecked,
+                onCheckedChange = onTempNotificationToggle,
+                modifier = Modifier.testTag("temp_notification_switch"),
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = if (isDarkTheme) Color(0xFF12141F) else Color.White,
                     checkedTrackColor = if (isDarkTheme) Color(0xFFBAC3D4) else Color(0xFF435E91),
@@ -1209,85 +1367,15 @@ fun NotificationControlSection(
             )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(if (isDarkTheme) Color(0xFF2E3038) else Color(0xFFE1E2EC)))
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Toggle Switch 2: Weather change warnings & alert notifications
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "실시간 날씨 속보/경보 수신",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isDarkTheme) Color.White else Color(0xFF1A1C1E)
-                )
-                Text(
-                    text = "폭우, 한파 폭설, 미세먼지 수치 주의 경보 상황에 대한 알림을 수집합니다.",
-                    fontSize = 11.sp,
-                    color = if (isDarkTheme) Color(0xFFBAC3D4) else Color(0xFF74777F),
-                    lineHeight = 14.sp
-                )
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Switch(
-                checked = autoAlertsEnabled,
-                onCheckedChange = { viewModel.setAutoAlertsEnabled(it, context) },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = if (isDarkTheme) Color(0xFF12141F) else Color.White,
-                    checkedTrackColor = if (isDarkTheme) Color(0xFFBAC3D4) else Color(0xFF435E91),
-                    uncheckedThumbColor = if (isDarkTheme) Color(0xFF5E6066) else Color(0xFF74777F),
-                    uncheckedTrackColor = if (isDarkTheme) Color(0xFF2E3038) else Color(0xFFE1E2EC)
-                )
+        if (notificationBlocked) {
+            Spacer(modifier = Modifier.height(8.dp))
+            PermissionHint(
+                message = "알림 권한이 꺼져 있어 현재 기온 알림을 켤 수 없습니다. 알림 설정에서 Zephyr Sky의 알림을 허용해 주세요.",
+                actionLabel = "알림 설정 열기",
+                onAction = onOpenNotificationSettings,
+                isDarkTheme = isDarkTheme,
+                modifier = Modifier.testTag("notification_permission_hint")
             )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            text = "실시간 날씨 푸시 알림 속보 즉시 발송 테스트",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (isDarkTheme) Color(0xFFBAC3D4) else Color(0xFF435E91)
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Clickable Trigger Buttons Row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = { viewModel.triggerMockWeatherPush(context, "Rain") },
-                colors = ButtonDefaults.buttonColors(containerColor = if (isDarkTheme) Color(0xFF3B485A) else Color(0xFFD3E4FF)),
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp),
-                contentPadding = PaddingValues(vertical = 10.dp)
-            ) {
-                Text("🌧️ 폭우 알림", color = if (isDarkTheme) Color(0xFFD3E4FF) else Color(0xFF001C38), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
-            Button(
-                onClick = { viewModel.triggerMockWeatherPush(context, "Snow") },
-                colors = ButtonDefaults.buttonColors(containerColor = if (isDarkTheme) Color(0xFF3B485A) else Color(0xFFD3E4FF)),
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp),
-                contentPadding = PaddingValues(vertical = 10.dp)
-            ) {
-                Text("❄️ 폭설 알림", color = if (isDarkTheme) Color(0xFFD3E4FF) else Color(0xFF001C38), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
-            Button(
-                onClick = { viewModel.triggerMockFineDustPush(context, successState.fineDust) },
-                colors = ButtonDefaults.buttonColors(containerColor = if (isDarkTheme) Color(0xFF8C1D18).copy(alpha = 0.2f) else Color(0xFFF9DEDC)),
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp),
-                contentPadding = PaddingValues(vertical = 10.dp)
-            ) {
-                Text("💨 미세먼지 알림", color = if (isDarkTheme) Color(0xFFF9DEDC) else Color(0xFF370B0B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
         }
     }
 }

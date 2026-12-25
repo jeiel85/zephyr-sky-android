@@ -72,7 +72,8 @@ class WeatherRepositoryResponseTest {
         hourlyTimes: List<String>,
         hourlyTemps: List<Double?>,
         hourlyCodes: List<Int?>,
-        dailyMaxMin: Pair<Double?, Double?>? = 24.0 to 13.0
+        dailyMaxMin: Pair<Double?, Double?>? = 24.0 to 13.0,
+        includeSunTimes: Boolean = true
     ): String {
         fun list(values: List<Any?>) = values.joinToString(",", "[", "]") { v ->
             when (v) {
@@ -82,7 +83,10 @@ class WeatherRepositoryResponseTest {
             }
         }
         val daily = buildString {
-            append("""{"time":["2026-05-23"],"sunrise":["2026-05-23T05:15"],"sunset":["2026-05-23T19:40"]""")
+            append("""{"time":["2026-05-23"]""")
+            if (includeSunTimes) {
+                append(""","sunrise":["2026-05-23T05:15"],"sunset":["2026-05-23T19:40"]""")
+            }
             if (dailyMaxMin != null) {
                 append(""","temperature_2m_max":${list(listOf(dailyMaxMin.first))}""")
                 append(""","temperature_2m_min":${list(listOf(dailyMaxMin.second))}""")
@@ -140,6 +144,32 @@ class WeatherRepositoryResponseTest {
     }
 
     @Test
+    fun sunriseSunsetAndTimeZoneComeFromTheResponse() = runTest {
+        val json = forecastJson(sixToMidnight, sixToMidnight.map { 18.0 }, sixToMidnight.map { 1 })
+        val current = repository(json, dispatcher = StandardTestDispatcher(testScheduler))
+            .getCurrentWeather(37.56, 126.97, "서울")
+
+        assertEquals("Asia/Seoul", current.timeZoneId)
+        assertEquals("05:15", hourOf(current.sys.sunrise!!))
+        assertEquals("19:40", hourOf(current.sys.sunset!!))
+        assertEquals(20, current.clouds.all)
+    }
+
+    @Test
+    fun missingSunriseSunsetStaysNullInsteadOfInventedSixAndEighteen() = runTest {
+        val json = forecastJson(
+            sixToMidnight, sixToMidnight.map { 18.0 }, sixToMidnight.map { 1 },
+            includeSunTimes = false
+        )
+        val current = repository(json, dispatcher = StandardTestDispatcher(testScheduler))
+            .getCurrentWeather(37.56, 126.97, "서울")
+
+        // 예전에는 값이 없으면 06:00/18:00을 일출·일몰로 채웠다.
+        assertNull(current.sys.sunrise)
+        assertNull(current.sys.sunset)
+    }
+
+    @Test
     fun hourlyForecastSkipsSlotsWithNullValuesInsteadOfCrashingOrShowingZero() = runTest {
         // 06..23시. 지금은 09시 → 09, 12, 15, 18, 21시 슬롯 후보.
         val temps: MutableList<Double?> = sixToMidnight.indices.map { 10.0 + it }.toMutableList()
@@ -174,6 +204,7 @@ class WeatherRepositoryResponseTest {
         val info = fineDustFrom(OpenMeteoAirQualityCurrent("2026-05-23T09:00", 80.4, 41.6, 72.0))
 
         assertEquals("매우나쁨", info.grade)
+        assertEquals(72, info.aqi)
         assertEquals(80, info.pm10)
         assertEquals(42, info.pm25)
         assertTrue(info.isAvailable)
@@ -196,6 +227,7 @@ class WeatherRepositoryResponseTest {
         val info = fineDustFrom(OpenMeteoAirQualityCurrent("2026-05-23T09:00", 15.0, 9.0, null))
 
         assertFalse(info.isAvailable)
+        assertNull(info.aqi)
         assertEquals(15, info.pm10)
         assertEquals(9, info.pm25)
     }

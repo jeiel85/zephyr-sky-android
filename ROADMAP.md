@@ -5,7 +5,7 @@
 
 ---
 
-## 현재 앱 상태 (v2.0.0)
+## 현재 앱 상태 (v2.0.8)
 
 ### ✅ 구현 완료 기능
 | 기능 | 구현 컴포넌트 | 상태 |
@@ -13,9 +13,10 @@
 | **실시간 위치 날씨 연동** | `WeatherApi`, `WeatherRepository` | 완료 |
 | **시간별 예보 UI** | `WeatherScreen`, `WeatherViewModel` | 완료 |
 | **대기질 리포트** | `WeatherRepository`, `WeatherScreen` | 완료 |
-| **앱 설정 로컬 저장** | `SharedPreferences` | 완료 |
-| **자동 스크린샷 비주얼 테스트** | `Roborazzi` & `Robolectric` 테스트 스위트 | 완료 |
+| **앱 설정 로컬 저장** | `WeatherSettingsStore` (`SharedPreferences`) | 완료 |
+| **현재 기온 알림 (앱을 열 때 갱신)** | `WeatherNotificationHelper` | 완료 |
 | **환경 변수 구성 API 키 관리** | `Secrets Gradle Plugin` & `.env` | 완료 |
+| **자동 스크린샷 비주얼 테스트** | `Roborazzi` & `Robolectric` 테스트 스위트 | 완료 |
 
 ---
 
@@ -64,4 +65,11 @@
 
 ---
 
-*로드맵 최종 업데이트: 2026-05-27*
+### 아직 없는 기능 (만들지 정해지지 않음)
+- 백그라운드에서 갱신되는 날씨·대기질 경보 알림 (v2.0.8에서 동작하지 않던 스위치와 가짜 발송 버튼을 제거함)
+- 홈 화면 위젯, 즐겨찾기(여러 지역), 자외선 지수, 일별 예보
+- 영어 등 다국어 화면 문구
+
+---
+
+*로드맵 최종 업데이트: 2026-12-26*
