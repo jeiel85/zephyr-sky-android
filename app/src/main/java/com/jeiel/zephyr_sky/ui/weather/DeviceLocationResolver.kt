@@ -17,6 +17,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.coroutines.resume
 
+/** 현재 위치를 쓸 수 없을 때 던진다. 메시지는 화면에 그대로 보여 줄 한글 안내다. */
+class LocationUnavailableException(message: String) : Exception(message)
+
 data class DeviceLocationSelection(
     val latitude: Double,
     val longitude: Double,
@@ -28,13 +31,13 @@ object DeviceLocationResolver {
 
     suspend fun resolve(context: Context): DeviceLocationSelection = withContext(Dispatchers.IO) {
         if (!hasLocationPermission(context)) {
-            throw SecurityException("현재 위치를 사용하려면 위치 권한이 필요합니다.")
+            throw LocationUnavailableException("현재 위치를 사용하려면 위치 권한이 필요합니다.")
         }
 
         val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val location = getBestKnownLocation(locationManager)
             ?: requestSingleLocation(locationManager)
-            ?: throw IllegalStateException("현재 위치를 확인할 수 없습니다. 기기의 위치 서비스를 켠 뒤 다시 시도해 주세요.")
+            ?: throw LocationUnavailableException("현재 위치를 확인할 수 없습니다. 기기의 위치 서비스를 켠 뒤 다시 시도해 주세요.")
 
         DeviceLocationSelection(
             latitude = location.latitude,
