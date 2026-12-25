@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,19 +22,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val viewModel: WeatherViewModel = viewModel()
             val context = LocalContext.current
-            
+            // 저장된 설정(테마·마지막 도시)은 ViewModel이 만들어질 때 한 번 읽는다.
+            val viewModel: WeatherViewModel = viewModel(factory = WeatherViewModel.factory(context))
+
             val darkThemeSetting by viewModel.darkThemeSetting.collectAsState()
             val systemDark = isSystemInDarkTheme()
             val useDarkTheme = when (darkThemeSetting) {
                 DarkThemeSetting.SYSTEM -> systemDark
                 DarkThemeSetting.LIGHT -> false
                 DarkThemeSetting.DARK -> true
-            }
-
-            LaunchedEffect(Unit) {
-                viewModel.loadPreferences(context)
             }
 
             MyApplicationTheme(darkTheme = useDarkTheme) {
