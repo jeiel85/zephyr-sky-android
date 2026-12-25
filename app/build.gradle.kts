@@ -14,8 +14,8 @@ android {
     applicationId = "com.jeiel.zephyr_sky"
     minSdk = 24
     targetSdk = 36
-    versionCode = (findProperty("VERSION_CODE") as String?)?.toIntOrNull() ?: 206
-    versionName = (findProperty("VERSION_NAME") as String?) ?: "2.0.6"
+    versionCode = (findProperty("VERSION_CODE") as String?)?.toIntOrNull() ?: 207
+    versionName = (findProperty("VERSION_NAME") as String?) ?: "2.0.7"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

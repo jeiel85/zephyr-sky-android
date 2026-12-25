@@ -20,3 +20,6 @@ debug.keystore
 # Antigravity CLI and Gemini metadata
 .antigravitycli/
 .gemini/
+
+# 릴리즈·Play 업로드 키스토어를 두는 로컬 폴더 (저장소에 올리지 않음)
+.keystore/

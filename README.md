@@ -60,6 +60,7 @@ Zephyr Sky는 과도한 정보와 광고를 걷어낸 **미니멀 날씨 도구*
 app/                         Android 앱 소스
 app/src/main/java/...        Kotlin + Compose UI / Repository / API 모델
 app/src/main/res/            Android 리소스와 런처 아이콘
+art/                         런처 아이콘 원본 그림 (1024 px, 512 px)
 website/                     GitHub Pages 랜딩 페이지와 개인정보 처리방침
 play_store/assets/           Play Store 아이콘, 피처 그래픽, 스크린샷
 play_store/listing/          Play Console 등록용 입력 문서

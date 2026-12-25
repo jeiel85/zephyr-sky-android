@@ -1,5 +1,56 @@
 # 프로젝트 이력 관리 (HISTORY.md)
 
+## [2026-12-25] 런처 아이콘 교체 및 v2.0.7 릴리즈 준비
+
+### 작업
+- 런처 아이콘을 새 그림(짙은 남색 바탕의 초승달·구름·바람, 원본 `art/icon-1024.png`)으로 교체.
+  - 적응형 아이콘: 배경 `@color/ic_launcher_art_bg`(`#13182B`, 그림의 바탕색), 전경 `drawable-nodpi/ic_launcher_art.webp`(432 px). 그림 속 피사체를 감싸는 원이 런처가 항상 보여 주는 안전 영역 원 안에 들어오도록 0.85배로 줄이고 나머지는 바탕색으로 채움.
+  - 테마 아이콘(`<monochrome>`): 이전에는 옛 황금 Z 전경 벡터(`ic_launcher_foreground.xml`)를 가리켜, 그대로 두면 Android 13 이상의 테마 아이콘만 옛 그림으로 남음. 전경과 같은 그림·같은 배치에서 바탕과의 색 차이와 밝기를 알파 값으로 옮긴 `drawable-nodpi/ic_launcher_art_mono.webp`(432 px)를 만들어 교체.
+  - 구형 런처용 `mipmap-*dpi/ic_launcher.webp`, `ic_launcher_round.webp` 10개를 기존 크기(48~192 px) 그대로 새 그림으로 다시 그림.
+  - 참조가 없어진 `drawable/ic_launcher_background.xml`, `drawable/ic_launcher_foreground.xml` 삭제.
+- GitHub Pages가 서빙하는 `website/assets/icon_512.png`를 새 그림(512x512 PNG)으로 교체. `website/assets/feature_1024x500.png`와 `play_store/assets/`는 그대로 둠.
+- `.gitignore`에 `.keystore/` 추가(`git ls-files .keystore` 0건 확인).
+- 앱 내부 버전을 `2.0.7` / `versionCode 207`로 bump하고 `CHANGELOG.md`의 Unreleased 항목을 `v2.0.7 - 2026-12-25` 섹션으로 승격.
+- `docs/releases/v2.0.7.md`, `play_store/release_notes/v2.0.7.txt` 작성. v2.0.6 이후 main에 머지됐지만 릴리즈되지 않은 변경(2026-12-03 날씨 응답 처리 수정, 2026-11-27 Play 업로드 CI, 2026-06-19 GitHub Release에서 AAB 제외)을 함께 담음.
+- `DEPLOYMENT.md`의 버전 예시를 2.0.7 기준으로 갱신, `README.md` 저장소 구조에 `art/` 추가.
+
+### 결정
+- 알림 아이콘은 시스템 기본 아이콘(`android.R.drawable.*`)이라 그대로 둠. 스플래시·위젯·앱 내 로고처럼 런처 그림을 따로 쓰는 곳은 없음.
+- 테마 아이콘은 `<monochrome>` 줄을 지우는 대신 새 그림에서 뽑은 레이어로 교체. 지우면 테마 아이콘을 켠 런처에서 앱이 직접 제공하는 단색 아이콘이 없어지기 때문.
+- `play_store/assets/`(Play Console 등록정보용 아이콘·피처 그래픽)는 등록정보를 바꿀 때 함께 갱신하기로 하고 이번에는 손대지 않음.
+
+### 변경 파일
+- `app/src/main/res/drawable-nodpi/ic_launcher_art.webp`, `ic_launcher_art_mono.webp` (신규)
+- `app/src/main/res/values/ic_launcher_art.xml` (신규)
+- `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml`
+- `app/src/main/res/mipmap-*dpi/ic_launcher.webp`, `ic_launcher_round.webp`
+- `app/src/main/res/drawable/ic_launcher_background.xml`, `ic_launcher_foreground.xml` (삭제)
+- `art/icon-1024.png`, `art/icon-512.png` (신규)
+- `website/assets/icon_512.png`
+- `.gitignore`
+- `app/build.gradle.kts`
+- `CHANGELOG.md`
+- `HISTORY.md`
+- `DEPLOYMENT.md`
+- `README.md`
+- `docs/releases/v2.0.7.md`
+- `play_store/release_notes/v2.0.7.txt`
+
+### 검증
+- 로컬: Gradle 빌드와 에뮬레이터 실행은 생략, CI에서 검증.
+- 로컬: 적응형 아이콘 XML 파싱, 워크플로의 버전 추출식 결과(`versionName` 2.0.7, `versionCode` 207), Play 출시 노트 추출(ko 276자/en 461자, 한도 500자) 확인.
+- 로컬: 아이콘 미리보기(원형·둥근 사각형·사각형 마스크, 테마 아이콘 색 입힘)를 눈으로 확인. 실기기 런처에서는 확인하지 않음.
+- CI: PR의 `Android CI`(단위 테스트, 디버그 빌드, 에뮬레이터 앱 실행 스모크)로 확인.
+
+### 결과
+- v2.0.7 릴리즈 준비 PR 작성. 태그 push, GitHub Release, Play 업로드는 이 작업에 포함하지 않음.
+
+### 후속 작업
+- PR 머지 후 `v2.0.7` 태그 push, `release.yml`(GitHub Release·서명 APK)과 `play-release.yml`(Play alpha, 환경 `play` 승인 필요) 결과 확인.
+- Play Console 등록정보의 아이콘·피처 그래픽 교체와 `play_store/assets/` 갱신.
+- `scripts/apply_launcher_icons.py`는 `play_store/assets/icon_512.png`(옛 그림)를 mipmap에 덮어쓰므로, 그대로 실행하면 구형 런처용 아이콘이 옛 그림으로 되돌아감. 새 그림 기준으로 고치거나 정리 필요.
+- `website/favicon.png`(예전 해 모양 아이콘, 어느 페이지에서도 참조하지 않음) 정리 여부 결정.
+
 ## [2026-11-27] Play 업로드 CI 추가
 
 ### 작업
