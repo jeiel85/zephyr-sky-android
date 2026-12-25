@@ -147,7 +147,9 @@ class WeatherViewModel(
         if (coordinates != null) {
             fetchWeather(coordinates.latitude, coordinates.longitude, _currentCity.value)
         } else {
-            fetchWeather(_currentCity.value)
+            // 검색이 일시적인 오류로 실패한 뒤 새로고침으로 성공한 경우에도 그 도시를 저장한다.
+            val city = _currentCity.value
+            fetchWeather(city, onSuccess = { settingsStore?.saveCity(city) })
         }
     }
 

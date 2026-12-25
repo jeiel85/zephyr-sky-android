@@ -73,7 +73,7 @@ class WeatherViewModelTest {
     private inner class FakeOpenMeteo(
         val seoulGate: CompletableDeferred<Unit> = CompletableDeferred(Unit),
         val airQualityFailure: Exception? = null,
-        val forecastFailure: Exception? = null
+        var forecastFailure: Exception? = null
     ) {
         /** 지오코딩에 들어온 검색어와 예보를 요청받은 위도. 어떤 조회가 실제로 나갔는지 확인하는 데 쓴다. */
         val geocodingQueries = mutableListOf<String>()
@@ -217,6 +217,28 @@ class WeatherViewModelTest {
 
         assertTrue(viewModel.uiState.value is WeatherUiState.Error)
         assertEquals(WeatherSettings().lastCity, store.load().lastCity)
+    }
+
+    @Test
+    fun cityIsSavedWhenRetryAfterFailedSearchSucceeds() = runTest(dispatcher) {
+        val api = FakeOpenMeteo()
+        val store = settingsStore()
+        val viewModel = WeatherViewModel(api.repository(), store)
+        advanceUntilIdle()
+
+        api.forecastFailure = IOException("offline")
+        viewModel.setQuery("Tokyo")
+        viewModel.searchCity()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value is WeatherUiState.Error)
+        assertEquals(WeatherSettings().lastCity, store.load().lastCity)
+
+        api.forecastFailure = null
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertEquals("Tokyo", (viewModel.uiState.value as WeatherUiState.Success).currentWeather.name)
+        assertEquals("Tokyo", store.load().lastCity)
     }
 
     @Test
