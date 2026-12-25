@@ -1,0 +1,28 @@
+<ko-KR>
+v2.0.7 새 아이콘과 날씨 표시 수정
+
+변경
+• 앱 아이콘을 새 그림(초승달·구름·바람)으로 교체
+
+수정
+• 오늘의 최고/최저 기온이 현재 기온 ±2℃로 표시되던 문제
+• 미세먼지 등급 색상이 항상 파란색으로 나오던 문제
+• 대기질 값이 없을 때 "좋음"으로 표시되던 문제("정보 없음"으로 표시)
+• 대기질 서버 오류 시 날씨 화면 전체가 오류가 되던 문제
+• 시간별 예보에서 값이 없는 시간대가 0℃·맑음으로 표시되던 문제
+• 도시를 바꾼 직후 이전 도시의 날씨가 표시될 수 있던 문제
+</ko-KR>
+<en-US>
+v2.0.7 New Icon & Weather Display Fixes
+
+Changed
+• New app icon (crescent moon, cloud and wind)
+
+Fixed
+• Today's high/low showed the current temperature ±2°C instead of forecast values
+• Air quality grade color was always blue
+• Missing air quality data was shown as "Good"
+• An air quality server error made the whole weather screen fail
+• Hourly slots with no data were shown as 0°C and clear
+• The previous city's weather could appear after switching cities
+</en-US>
