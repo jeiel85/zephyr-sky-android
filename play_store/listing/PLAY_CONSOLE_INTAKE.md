@@ -3,7 +3,7 @@
 > Play Console(https://play.google.com/console)에서 "앱 만들기 → 스토어 등록정보 → 데이터 안전 → 콘텐츠 등급 → 타겟층 → 프로덕션 출시" 순서대로 진행할 때 그대로 붙여넣을 수 있도록 정리한 문서입니다.
 > 모든 값은 현재 저장소의 코드/문서에서 **검증된 값**만 반영했습니다. 추정한 값은 `⚠️ 확인 필요` 표시를 달아두었습니다.
 >
-> **기능 설명·권한·데이터 안전 항목의 기준 버전: v2.0.8** (2026-12-26 코드 기준으로 다시 맞춤)
+> **기능 설명·권한·데이터 안전 항목의 기준 버전: v3.0.0** (2026-12-31 코드 기준으로 다시 맞춤)
 >
 > - 이 문서는 최초 등록 때 쓴 입력 시트입니다. §0·§6·§7·§9의 계정·키스토어·출시 트랙 상태는 **작성 당시(v2.0.3) 기록**이며 지금 상태가 아닙니다. 지금의 배포 절차는 `README.md`의 "릴리스"와 `DEPLOYMENT.md`를 따릅니다.
 > - Play Console에 실제로 들어가 있는 문구와 데이터 안전 답변은 이 문서와 **대조하지 못했습니다.** §2와 §4.8을 고친 내용이 콘솔에도 반영돼 있는지 확인이 필요합니다.
@@ -42,64 +42,9 @@
 Zephyr Sky
 ```
 
-### 간단한 설명 (80자 이내)
-```
-아름다운 그라데이션과 미니멀한 디자인의 날씨 앱
-```
+### 설명, 스크린샷, 그래픽
 
-### 자세한 설명 (4000자 이내) — 실제 빌드 기준 보수 버전
-```
-Zephyr Sky — 잔잔한 다크 톤의 미니멀 날씨 앱
-
-별이 떠 있는 듯한 차분한 그라데이션 배경 위에서, 오늘 하루 입을 옷과 우산 챙김 여부를 빠르게 판단할 수 있도록 도와드립니다.
-
-주요 기능
-- 도시 이름으로 날씨 검색 (서울, 부산, 제주, Tokyo, New York 등)
-- 버튼을 누르면 현재 위치의 날씨 조회 (선택)
-- 한눈에 보이는 큰 숫자로 현재 기온과 오늘의 최고·최저 기온 표시
-- 3시간 간격 시간별 예보 카드
-- 체감 온도·습도·바람·기압·구름량과 일출·일몰 시각
-- 미세먼지(PM10)·초미세먼지(PM2.5)와 유럽 AQI 기준 대기질 등급
-- 다크 / 라이트 / 시스템 자동 테마 전환
-- 섭씨·화씨 단위 전환
-- 현재 기온 알림 (선택): 앱을 열거나 새로고침했을 때의 기온을 알림창에 고정해 둡니다. 앱이 닫혀 있는 동안에는 갱신되지 않습니다.
-
-개인정보가 필요 없는 가벼운 앱
-- 현재 위치는 사용자가 직접 선택할 때만 대략적인 위치 권한을 요청합니다.
-- 도시 이름은 직접 검색할 수 있습니다.
-- 카메라·연락처·마이크 등 민감 권한을 사용하지 않습니다.
-- 알림 권한은 현재 기온 알림을 켤 때만 요청합니다.
-- 도시명과 대략적인 좌표는 날씨 조회를 위해 Open-Meteo API에만 사용합니다.
-- 마지막 도시/좌표와 설정값은 기기 내부에만 저장되며 백업 대상에서 제외됩니다.
-
-조용한 화면이 필요한 분께
-Zephyr Sky는 광고와 추적이 없는 미니멀 날씨 도구입니다.
-```
-
-> ✅ **코드 기준 검증** (2026-12-26, v2.0.8 준비 브랜치):
-> - 자외선 지수, 일별 예보, 즐겨찾기, 홈 화면 위젯, 강수·한파·폭염·미세먼지 경보 알림은 **현재 앱에 없습니다.** 스토어 문구에 넣지 않습니다.
-> - 현재 기온 알림은 앱이 열려 있을 때만 갱신됩니다(백그라운드 작업 없음).
-> - 매니페스트 권한: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_COARSE_LOCATION`, `POST_NOTIFICATIONS`
-> - `WeatherRepository` 는 Open-Meteo Forecast / Geocoding / Air Quality API를 사용
-> - 위치는 선택형 대략 위치만 사용하며, 카메라/Gemini 코드는 현재 빌드에 없음
-> - 데이터는 SharedPreferences("zephyr_sky_prefs")로 로컬에만 저장
-> - 위 설명은 현재 Android 빌드의 실제 권한과 데이터 흐름 기준으로 작성
-
-### 앱 아이콘
-- ✅ `play_store/assets/icon_512.png` (512×512, ~52 KB)
-
-### 피처 그래픽
-- ✅ `play_store/assets/feature_1024x500.png` (1024×500, ~103 KB)
-
-### 폰 스크린샷 (1080×1920, 다크 톤 모의)
-> ⚠️ 아래 세 장은 실제 앱 화면이 아니라 `scripts/generate_assets.py`가 Pillow로 그린 목업입니다. 화면 구성과 표기(영문 날씨 상태 등)가 지금 앱과 다르므로, 스토어 등록정보에는 실제 기기 화면 캡처로 바꿔 올려야 합니다.
-- ✅ `play_store/assets/screenshots/01-home.png` — 서울 / 22° / Clear
-- ✅ `play_store/assets/screenshots/02-forecast.png` — 제주 / 26° / Sunny
-- ✅ `play_store/assets/screenshots/03-detail.png` — 부산 / 24° / Clouds
-- 생성 스크립트: `scripts/generate_assets.py` (Pillow 기반, 재실행 가능)
-
-### 동영상 (선택)
-- YouTube URL — 사용 안 함
+[`PLAY_STORE.md`](../../PLAY_STORE.md)의 문구와 그림 목록을 씁니다. 두 곳에 따로 적지 않습니다.
 
 ---
 
@@ -108,7 +53,7 @@ Zephyr Sky는 광고와 추적이 없는 미니멀 날씨 도구입니다.
 | 필드 | 값 |
 |---|---|
 | **앱 카테고리** | 날씨 (Weather) |
-| **태그** | 날씨, 기상, 예보, 미니멀, 대기질, 다크모드 |
+| **태그** | 날씨, 기상, 예보, 미세먼지, 위젯 |
 | **이메일 주소 (공개)** | `jeiel85@gmail.com` |
 | **전화번호** | 비공개 (선택) |
 | **웹사이트** | `https://jeiel85.github.io/zephyr-sky-android/` |
@@ -153,7 +98,7 @@ Zephyr Sky는 광고와 추적이 없는 미니멀 날씨 도구입니다.
 ### 4.7 COVID-19 추적 / 접촉 추적 앱
 - → **아니오**
 
-### 4.8 데이터 안전 (Data safety) — v2.0.8 코드 기준
+### 4.8 데이터 안전 (Data safety) — v3.0.0 코드 기준
 
 > ⚠️ 예전 판(v2.0.3 기준)은 "위치 수집 안 함, 위치 권한 미선언"이라고 적었지만 **사실과 다릅니다.** 지금 앱은 `ACCESS_COARSE_LOCATION`을 선언하고, 사용자가 현재 위치 버튼을 누르면 대략적인 좌표를 Open-Meteo로 보냅니다. Play Console의 데이터 안전 답변이 예전 내용으로 들어가 있다면 고쳐야 합니다.
 
@@ -162,8 +107,8 @@ Zephyr Sky는 광고와 추적이 없는 미니멀 날씨 도구입니다.
 **기기 밖으로 나가는 데이터 (사실 관계)**
 | 데이터 유형 | 기기 밖 전송 | 받는 곳 | 필수/선택 | 용도 | 비고 |
 |---|---|---|---|---|---|
-| 앱 활동 → 앱 내 검색 기록 (사용자가 입력한 도시명) | 예 | Open-Meteo Geocoding | 필수 (앱 기능) | 도시의 좌표 찾기 | HTTPS, 앱·운영자 서버에 보관 안 함 |
-| 위치 → 대략적인 위치 (현재 위치 버튼을 눌렀을 때의 좌표) | 예 | Open-Meteo Forecast / Air Quality | 선택 (위치 권한을 허용하고 버튼을 누른 경우만) | 현재 위치의 날씨·대기질 조회 | HTTPS, 마지막 좌표는 기기 설정에 저장(백업 제외) |
+| 앱 활동 → 앱 내 검색 기록 (목록에 없는 이름을 찾을 때 입력한 이름) | 예 | Open-Meteo Geocoding, 기기의 주소 찾기(Geocoder) | 선택 | 해외 도시와 목록에 없는 동네 찾기 | HTTPS. 국내 시·군·구는 앱 안에서 찾아 보내지 않음 |
+| 위치 → 대략적인 위치 (현재 위치를 골랐을 때) | 예 | Open-Meteo Forecast / Air Quality, 기기의 주소 찾기(Geocoder) | 선택 | 그곳의 날씨와 동네 이름 | HTTPS. 날씨에는 소수 둘째 자리로 줄여 보냄. 앱이 닫혀 있을 때는 위치를 읽지 않고 저장된 자리를 씀 |
 | 위치 → 정확한 위치 | 아니오 | - | - | - | `ACCESS_FINE_LOCATION` 미선언 |
 | 개인 식별 정보(이름/이메일/전화 등) | 아니오 | - | - | - | - |
 | 기기 또는 기타 ID, 광고 ID | 아니오 | - | - | - | - |
@@ -173,13 +118,13 @@ Zephyr Sky는 광고와 추적이 없는 미니멀 날씨 도구입니다.
 - 공유: ⚠️ **확인 필요.** 두 값 모두 운영자 서버가 아니라 제3자인 Open-Meteo로 직접 전송됩니다. Play 정책의 "서비스 제공업체" 예외에 해당한다고 보면 "공유 안 함", 아니라고 보면 "공유함"입니다. 운영자가 정책 문구를 보고 정해야 합니다.
 
 **근거 (코드 기준):**
-- 매니페스트 권한: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_COARSE_LOCATION`, `POST_NOTIFICATIONS`. 카메라/연락처/저장소 등은 미선언.
-- 도시 검색: 입력한 도시명(예: "서울")을 Open-Meteo Geocoding(`geocoding-api.open-meteo.com`)으로 보내 위경도를 얻고, Forecast / Air Quality 엔드포인트에 그 좌표를 전달함.
-- 현재 위치: `DeviceLocationResolver`가 기기의 대략적인 좌표를 읽어 같은 Forecast / Air Quality 엔드포인트에 전달함. 지명 표시는 기기의 `Geocoder`를 씀.
+- 매니페스트 권한: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_COARSE_LOCATION`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`. 카메라/연락처/저장소 등은 미선언.
+- 장소 검색: `Places.kt`. 앱에 든 목록에서 먼저 찾고, 없거나 사용자가 더 찾기를 누를 때만 Open-Meteo Geocoding과 기기 `Geocoder`에 이름을 보냄.
+- 현재 위치: `Whereabouts.kt`가 대략적인 좌표를 읽고, `Weather.kt`가 소수 둘째 자리로 줄여 Forecast / Air Quality에 보냄.
 - 사용자 식별자와 결합하지 않음. 광고 SDK, 분석 SDK(Firebase Analytics, Crashlytics 등) 미통합.
 
 **전송 중 암호화**: ✅ 예 (모든 Open-Meteo 호출은 HTTPS).
-**데이터 삭제 요청**: 앱이 보유하는 데이터는 기기의 SharedPreferences뿐이며(백업·기기 간 전송 제외), 앱을 삭제하면 함께 지워집니다. Open-Meteo 쪽의 요청 기록 보관 여부는 Open-Meteo의 약관을 따릅니다.
+**데이터 삭제 요청**: 앱이 보유하는 데이터는 기기의 설정과 받아 둔 예보 파일뿐이며(백업·기기 간 전송 제외), 앱을 삭제하면 함께 지워집니다. Open-Meteo 쪽의 요청 기록 보관 여부는 Open-Meteo의 약관을 따릅니다.
 
 ### 4.9 정부 앱 / 금융 앱
 - → **아니오**
@@ -201,24 +146,7 @@ Zephyr Sky는 광고와 추적이 없는 미니멀 날씨 도구입니다.
 - 용도: Play Console 피처 그래픽 및 GitHub Pages 히어로 이미지
 
 ### 5.3 폰 스크린샷 (≥ 2장)
-준비 파일:
-
-1. `play_store/assets/screenshots/01-home.png`
-2. `play_store/assets/screenshots/02-forecast.png`
-3. `play_store/assets/screenshots/03-detail.png`
-
-각 파일은 1080×1920 PNG이며, 현재 앱의 다크 톤 날씨 화면을 기준으로 한 Play Store 등록용 목업입니다.
-
-캡처 방법:
-```powershell
-# 에뮬레이터 또는 실 기기 연결 후
-adb shell screencap -p /sdcard/zephyr-1.png
-adb pull /sdcard/zephyr-1.png play_store/assets/screenshots/
-```
-
-저장 위치: `play_store/assets/screenshots/*.png`
-
-> 실기기 스크린샷이 필요하면 위 목업을 대체해 같은 경로에 저장하면 됩니다. 현재 작업에서는 연결된 기기를 건드리지 않고 기존 준비 에셋을 사용했습니다.
+파일 목록과 만드는 방법은 [`PLAY_STORE.md`](../../PLAY_STORE.md)의 "그래픽 에셋"에 있습니다.
 
 ---
 

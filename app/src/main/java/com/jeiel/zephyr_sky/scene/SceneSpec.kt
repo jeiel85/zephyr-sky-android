@@ -48,12 +48,13 @@ class Framing(spec: SceneSpec, width: Int, height: Int) {
 
     init {
         val tall = 1.5f * width / height * ZOOM
-        // 가로로 넓은 화면에서는 그림이 화면보다 커진다. 지평선이 화면 가운데 아래에 오도록 끌어내린다.
-        val sink = maxOf(0f, spec.horizon * tall - 0.50f)
+        // 가로로 넓은 화면에서는 그림이 화면보다 커진다. 넓을수록 더 끌어내려 하늘이 남게 한다.
+        val wide = ((width.toFloat() / height - 0.75f) / 0.75f).coerceIn(0f, 1f)
+        val sink = maxOf(0f, spec.horizon * tall - (0.50f - 0.13f * wide))
         horizon = spec.horizon * tall - sink
         fit[0] = 1 / ZOOM; fit[1] = 1 / tall; fit[3] = sink / tall
         if (spec.far != null) {
-            farFit[0] = 1 / spec.farZoom; farFit[1] = height.toFloat() / width * 1.5f / spec.farZoom; farFit[2] = 1 - spec.farBase
+            farFit[0] = 1 / spec.farZoom; farFit[1] = height.toFloat() / width * 1.5f / spec.farZoom; farFit[2] = 1 - spec.farBase + if (spec.water == 0f) 0.26f * wide else 0f
         }
     }
 

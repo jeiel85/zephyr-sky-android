@@ -13,6 +13,13 @@ data class SceneState(
     val wind: Float = 0.2f, val white: Float = 0f, val bow: Float = 0f, val leaf: Float = 0f,
 ) {
     companion object {
+        /** 예보를 받는 동안 보일 장면. 그곳의 철과 지금 시각에 맞춘 갠 하늘이다. */
+        fun waiting(at: Long, latitude: Double, longitude: Double): SceneState {
+            val sky = Heaven.guess(at, latitude, longitude)
+            val date = java.time.Instant.ofEpochMilli(at + (longitude * 240_000).toLong()).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+            return SceneState(sun = sky.sun, alt = sky.alt, moon = sky.moon, phase = sky.phase, leaf = leaf(date, latitude))
+        }
+
         fun of(f: Forecast, at: Long, latitude: Double): SceneState {
             val m = f.at(at)
             val sky = Heaven.of(at, f)

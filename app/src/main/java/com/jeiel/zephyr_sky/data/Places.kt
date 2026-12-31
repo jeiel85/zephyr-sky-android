@@ -66,6 +66,9 @@ class Places(private val context: Context) {
             Place(p[1], p[0], p[2].toDouble(), p[3].toDouble(), p[4])
         }.toList()
 
+        /** 밖에 물어볼 만한 말인가. 쓰다 만 글자(ㅅ, 서ㅇ)와 영문 한 글자는 묻지 않는다. */
+        fun whole(word: String): Boolean { val w = word.trim(); return w.isNotEmpty() && w.none { it in 'ㄱ'..'ㅣ' } && (w.length > 1 || w[0] in '가'..'힣') }
+
         /** 이름이 그대로 맞는 곳, 앞이 맞는 곳, 시도까지 붙여 맞는 곳 차례로. */
         fun search(all: List<Place>, word: String): List<Place> {
             val w = word.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }

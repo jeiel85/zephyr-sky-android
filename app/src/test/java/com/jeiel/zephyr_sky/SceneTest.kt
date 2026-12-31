@@ -52,6 +52,12 @@ class SceneTest {
         for (m in 1..(48 * 60)) { val now = Heaven.of(f.from + m * 60_000L, f).alt; assertTrue("${m}분", abs(now - before) < 0.6f); before = now }
     }
 
+    @Test fun `예보가 없을 때 어림한 해도 받은 뒤와 비슷하다`() {
+        val f = Forecast.read(javaClass.getResource("/seoul.json")!!.readText(), null, 0)
+        for (h in f.hours) assertEquals("${f.date(h.at)} ${f.hour(h.at)}시", Heaven.of(h.at, f).alt, Heaven.guess(h.at, 37.57, 126.98).alt, 5f)
+        for (lat in listOf(-80.0, -34.0, 0.0, 65.0, 90.0)) for (h in f.hours) SceneState.waiting(h.at, lat, 151.0).let { assertTrue(it.alt.isFinite() && it.sun.isFinite() && it.moon.isFinite()) }
+    }
+
     @Test fun `보름달과 그믐`() {
         fun phase(y: Int, m: Int, d: Int) = Heaven.phase(LocalDate.of(y, m, d).atTime(12, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli())
         assertEquals(0.5f, phase(2025, 1, 13), 0.02f)

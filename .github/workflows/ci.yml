@@ -69,6 +69,13 @@ jobs:
           name: app-debug-apk
           path: app/build/outputs/apk/debug/
 
+      # 러너의 /dev/kvm은 기본으로 막혀 있어, 열지 않으면 에뮬레이터가 제시간에 켜지지 않는다
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
       - name: Launch app on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -79,4 +86,5 @@ jobs:
             adb wait-for-device
             adb install --no-streaming -r app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -W -n com.jeiel.zephyr_sky.debug/com.jeiel.zephyr_sky.MainActivity
+            sleep 10
             adb shell pidof com.jeiel.zephyr_sky.debug

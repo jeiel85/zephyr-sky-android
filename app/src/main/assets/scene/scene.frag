@@ -186,7 +186,11 @@ vec3 water(vec2 uv, vec3 behind) {
     c += vKey * path * (spark * 1.5 + 0.06) * bright * mix(0.55, 1.0, sea) * smoothstep(0.0, 0.02, depth);
     if (sea > 0.5) {
         float swell = n2(vec2(w.x * 0.35 + uDrift * 0.1, w.y * 1.15 - t * 0.55));
-        float foam = smoothstep(0.80, 0.90, swell + 0.10 * n2(w * vec2(3.0, 5.0)) + abs(uWind) * 0.12 + uStorm * 0.05) * smoothstep(0.02, 0.16, depth);
+        // 물마루를 따라 가늘고 잘게 끊긴다. 바람이 자면 거의 없다
+        float rage = clamp(abs(uWind) * 1.3 + uStorm * 0.6, 0.0, 1.0);
+        float crest = smoothstep(mix(0.018, 0.075, rage), 0.0, abs(swell + 0.09 * n2(w * vec2(1.7, 3.1)) - 0.66));
+        float torn = smoothstep(mix(0.66, 0.42, rage), 0.86, n2(w * vec2(2.6, 7.0) + vec2(t * 0.8, 0.0)) * 0.6 + n2(w * vec2(7.3, 17.0)) * 0.5);
+        float foam = crest * torn * smoothstep(0.02, 0.12, depth) * mix(0.25, 1.4, rage);
         c = mix(c, vec3(0.86, 0.92, 0.95) * (vAmb * 1.25 + vKey * 0.35), foam * 0.55);
     }
     // 수평선은 공기에 녹는다
@@ -273,6 +277,9 @@ void main() {
             float on = smoothstep(3.0, -7.0, uAlt) + 0.5 * uStorm * smoothstep(0.8, 1.0, uCloud);
             vec3 lamp = pow(textureLod(uLights, puv, 0.0).rgb, vec3(2.2)) * 3.2;
             lamp += pow(textureLod(uLights, puv, 2.5).rgb, vec3(2.0)) * 1.4 + pow(textureLod(uLights, puv, 5.0).rgb, vec3(1.7)) * 1.1;
+            // 불빛 그림은 여름에 그렸다. 잎이 지거나 눈에 덮인 자리의 빛은 거둔다
+            vec3 was = pow(textureLod(uPlate, puv, 2.5).rgb, vec3(2.2));
+            lamp *= 1.0 - 0.88 * max(bare, uWhite) * clamp((was.g - max(was.r * 0.94, was.b * 1.15)) * 9.0, 0.0, 1.0);
             lit += lamp * clamp(on, 0.0, 1.0);
             lit += vec3(0.5, 0.6, 0.85) * a * uFlash * 1.5;
             c = mix(c, lit, cover * uShow);

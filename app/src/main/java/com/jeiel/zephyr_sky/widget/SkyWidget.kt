@@ -12,6 +12,8 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Shader
 import android.os.Bundle
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.widget.RemoteViews
 import com.jeiel.zephyr_sky.MainActivity
@@ -58,7 +60,12 @@ class SkyWidget : AppWidgetProvider() {
                     views.setTextViewText(R.id.range, "${Say.degree(d.low, s.fahrenheit)} / ${Say.degree(d.high, s.fahrenheit)}")
                     ScenePicture.draw(app, SceneState.of(f, now, s.place.lat), s.place.scene, (wide * scale).toInt(), (tall * scale).toInt())?.let { views.setImageViewBitmap(R.id.picture, round(it, 22 * scale)) }
                 }
-                views.setViewVisibility(R.id.range, if (f == null || tall < 90) View.GONE else View.VISIBLE)
+                // 하늘이 있는 위쪽에 글을 둔다. 낮은 위젯에서는 가운데에 두고 덜 중요한 것부터 뺀다.
+                val roomy = tall >= 112
+                views.setInt(R.id.words, "setGravity", if (roomy) Gravity.TOP else Gravity.CENTER_VERTICAL)
+                views.setTextViewTextSize(R.id.temp, TypedValue.COMPLEX_UNIT_SP, if (tall >= 150 && wide >= 220) 56f else if (roomy) 44f else 34f)
+                views.setViewVisibility(R.id.place, if (tall < 72) View.GONE else View.VISIBLE)
+                views.setViewVisibility(R.id.range, if (f == null || !roomy) View.GONE else View.VISIBLE)
                 views.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(app, 1, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
                 manager.updateAppWidget(id, views)
             }

@@ -4,69 +4,68 @@
   <img src="website/assets/feature_1024x500.png" alt="Zephyr Sky feature graphic" width="900">
 </p>
 
-**Zephyr Sky**는 도시명 검색 또는 선택형 현재 위치로 실시간 날씨, 시간별 예보, 대기질 정보를 정제된 그라데이션 UI에 담아 보여주는 Android 날씨 앱입니다. Kotlin, Jetpack Compose, Material 3 기반으로 작성되었고, Open-Meteo의 무료 API를 사용합니다.
+**Zephyr Sky**는 화면 전체가 그 순간의 하늘인 Android 날씨 앱입니다. 해와 달의 높이, 구름의 두께, 비와 눈의 세기, 바람, 미세먼지, 쌓인 눈까지 예보대로 그려지고, 손가락으로 밀면 어제부터 열흘 뒤까지 시간이 흐릅니다. 광고와 계정, 분석 도구가 없습니다.
 
 공개 페이지: <https://jeiel85.github.io/zephyr-sky-android/>
 개인정보 처리방침: <https://jeiel85.github.io/zephyr-sky-android/privacy-policy.html>
 최신 릴리즈: <https://github.com/jeiel85/zephyr-sky-android/releases/latest>
 
-## 앱 정체성
-
-Zephyr Sky는 과도한 정보와 광고를 걷어낸 **미니멀 날씨 도구**를 지향합니다. 다크 톤의 별빛 배경, 부드러운 날씨 애니메이션, 큰 현재 기온, 짧은 시간별 예보, 대기질 리포트를 중심에 두어 오늘의 외출 판단을 빠르게 돕습니다.
-
 ## 주요 기능
 
-- 도시명 검색 및 선택형 현재 위치 기반 현재 날씨 조회
-- Open-Meteo Forecast / Geocoding / Air Quality API 연동
-- 현재 기온, 체감 온도, 습도, 바람, 구름량, 일출/일몰 표시
-- 3시간 간격 시간별 예보 카드
-- PM10, PM2.5, 유럽 AQI 기반 대기질 리포트
-- 섭씨/화씨 전환
-- 라이트, 다크, 시스템 자동 테마
-- 선택형 현재 기온 알림(앱을 열거나 새로고침할 때의 기온을 알림창에 고정, 백그라운드 갱신 없음)
-- 마지막 도시 또는 현재 위치 좌표와 앱 설정의 로컬 저장
+- **살아 있는 풍경**: 골짜기 마을, 바닷가, 도시, 강가 네 곳. 부피 구름, 노을, 별과 달의 모양, 비·눈·안개·번개, 비 갠 뒤 무지개, 밤에 켜지는 창문, 네 철의 나무
+- **시간 돌리기**: 화면을 밀면 예보를 따라 하루가 흐릅니다. 재생 단추는 하루를 이어서 보여 줍니다.
+- **한 문장 날씨**: "오후 4시쯤부터 비가 와요"처럼 지금 알아야 할 것 한 가지를 먼저 말합니다.
+- **자세히 보기**: 나갈 때와 들어올 때의 날씨와 옷차림, 10일 예보, 미세먼지(환경부 등급 기준), 바람·습도·자외선, 해와 달
+- **장소**: 국내 시·군·구와 주요 동네는 앱에 든 목록에서 찾고, 해외 도시는 Open-Meteo 지명 검색으로 찾습니다. 여러 곳을 저장하고 곳마다 풍경을 고를 수 있습니다.
+- **위젯**: 앱과 같은 풍경을 지금 날씨로 그린 홈 화면 위젯
+- **알림(선택)**: 아침 날씨, 비나 눈이 오기 전, 내일 크게 달라질 때. 모두 꺼진 채로 시작합니다.
+- **보내기**: 지금 보는 하늘을 그림 한 장으로 공유
 
 ## 개인정보와 권한
 
-현재 빌드는 사용자가 현재 위치 버튼을 누를 때만 대략적인 위치 권한을, 현재 기온 알림을 켤 때만 알림 권한을 요청합니다. 카메라, 연락처, 마이크, 광고 ID는 사용하지 않습니다.
-
-앱 권한:
-
-- `INTERNET`: Open-Meteo API 조회
-- `ACCESS_NETWORK_STATE`: 네트워크 상태 확인
-- `ACCESS_COARSE_LOCATION`: 사용자가 선택한 경우 현재 위치 기반 날씨 조회
-- `POST_NOTIFICATIONS`: 사용자가 켠 경우 현재 기온 알림 표시
-
-사용자가 입력한 도시명은 날씨 조회를 위해 Open-Meteo Geocoding API로 전송됩니다. 현재 위치 선택 시 기기에서 확인한 대략적인 좌표를 Open-Meteo Forecast / Air Quality API 조회에 사용합니다. 마지막 도시 또는 위치 좌표, 테마, 단위, 알림 설정은 기기 내부 SharedPreferences에 저장되며, Android 백업과 기기 간 전송 대상에서 제외됩니다.
-
-## 기술 스택
-
-| 영역 | 사용 기술 |
+| 권한 | 쓰는 때 |
 |---|---|
-| Platform | Android Native |
-| Language | Kotlin |
-| UI | Jetpack Compose, Material 3 |
-| Architecture | MVVM |
-| Network | Retrofit, OkHttp, Moshi |
-| Weather Data | Open-Meteo Forecast, Geocoding, Air Quality |
-| Local Settings | SharedPreferences |
-| Test | JUnit 4, Robolectric, Roborazzi |
-| Build | Gradle Kotlin DSL, Version Catalogs |
-| CI/CD | GitHub Actions |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | 예보를 받을 때 |
+| `ACCESS_COARSE_LOCATION` | "현재 위치"를 눌렀을 때만 묻습니다. 좌표는 소수 둘째 자리(약 1km)로 줄여 보냅니다. |
+| `POST_NOTIFICATIONS` | 알림을 켤 때만 묻습니다. |
+| `RECEIVE_BOOT_COMPLETED` | 켜 둔 알림을 휴대폰을 다시 켠 뒤에도 이어 갑니다. |
 
-## 저장소 구조
+날씨와 대기질은 좌표를, 해외 도시 검색은 입력한 이름을 Open-Meteo에 보냅니다. 장소 목록과 설정, 받아 둔 예보는 기기 안에만 있고 백업에서 뺍니다. 자세한 내용은 [개인정보 처리방침](PRIVACY_POLICY.md)에 있습니다.
+
+## 구조
+
+MVVM으로 나눕니다. 화면 하나와 저장소 몇 개뿐이라 유스케이스나 DI 층은 두지 않았고, 날씨 계산과 장면 계산은 안드로이드 화면 없이 시험할 수 있게 떼어 냈습니다.
+
+| 폴더 (`app/src/main/java/com/jeiel/zephyr_sky/`) | 책임 |
+|---|---|
+| `weather/` | 예보 읽기, 해와 달의 자리, 날씨를 말로 옮기기. 순수 계산 |
+| `scene/` | 예보를 장면 값(`SceneState`)으로 바꾸고 OpenGL ES 3.0으로 그리기 |
+| `data/` | 장소 목록·검색, 예보 받기와 보관, 설정, 현재 위치 |
+| `ui/` | Compose 화면(첫 화면, 자세히, 장소, 설정)과 시간 다이얼 |
+| `notify/`, `widget/` | 알림 글과 예약, 홈 화면 위젯 |
+| `SkyViewModel.kt`, `MainActivity.kt`, `Share.kt` | 상태와 흐름, 화면 이어 붙이기, 그림 보내기 |
 
 ```text
-app/                         Android 앱 소스
-app/src/main/java/...        Kotlin + Compose UI / Repository / API 모델
-app/src/main/res/            Android 리소스와 런처 아이콘
-art/                         런처 아이콘 원본 그림 (1024 px, 512 px)
-website/                     GitHub Pages 랜딩 페이지와 개인정보 처리방침
-play_store/assets/           Play Store 아이콘, 피처 그래픽, 스크린샷
-play_store/listing/          Play Console 등록용 입력 문서
-docs/releases/               GitHub Release 본문용 릴리즈 노트
-scripts/                     릴리즈/스토어 보조 스크립트
+app/src/main/assets/scene/   셰이더와 풍경 그림
+app/src/main/assets/places.tsv  국내 지명 목록
+tools/scene/                 풍경 그림 오리기(plate.py), PC에서 셰이더 미리 보기(preview.py)
+tools/places/                지명 목록 만들기
+website/                     GitHub Pages 소개 페이지와 개인정보 처리방침
+play_store/                  스토어 그림, 문구, 출시 노트
+docs/releases/               GitHub 릴리스 노트
 ```
+
+기기 성능에 따라 그리는 품질을 네 단계로 낮추며, 가만히 볼 때는 초당 30장, 손가락으로 돌릴 때는 60장으로 그립니다.
+
+### 풍경 고치기
+
+`tools/scene/preview.py`는 앱과 같은 셰이더를 헤드리스 Chrome으로 그립니다.
+
+```powershell
+python tools/scene/preview.py out.png 432x960 scene:coast,day:0.95,cloud:0.4 scene:city,day:1.25,snow:0.6,white:1
+```
+
+풍경 그림은 하늘 자리를 `#FF00FF`로 비워 그린 뒤 `python tools/scene/plate.py <그림 폴더> <이름>`으로 오려 넣습니다.
 
 ## 로컬 실행
 
@@ -95,7 +94,7 @@ sdk.dir=C:\\Users\\<USER>\\AppData\\Local\\Android\\Sdk
 | `.github/workflows/release.yml` | 시험 → 서명 APK로 GitHub Release 생성(AAB는 릴리스에 올리지 않음) | 저장소 Secrets `RELEASE_*` |
 | `.github/workflows/play-release.yml` | 시험 → AAB 빌드 → 업로드 키 SHA-256 확인 → Play 비공개 테스트(`alpha`) 트랙에 업로드 → 트랙 상태 출력 | GitHub 환경 `play`의 Secrets |
 
-- `play-release.yml`은 환경 `play`(브랜치 `main`·태그 `v*`만 허용)를 쓰므로 실행마다 jeiel85가 Actions 화면에서 승인해야 진행됩니다.
+- `play-release.yml`은 환경 `play`(브랜치 `main`·태그 `v*`만 허용)를 씁니다. 이 환경에는 필수 검토자가 없어 **태그를 밀면 승인 없이 바로 Play 비공개 테스트에 올라갑니다.**
 - 출시 노트는 `play_store/release_notes/vX.Y.Z.txt`의 `<ko-KR>`·`<en-US>` 절(언어당 500자 이내)을 씁니다. 파일이 없거나 태그 버전이 `app/build.gradle.kts`의 `versionName`과 다르면 올리기 전에 멈춥니다. versionCode는 `app/build.gradle.kts`의 값을 그대로 씁니다.
 - Actions 화면에서 `Play release`를 손으로 돌릴 수도 있습니다(`version` 입력). `dry_run`을 켜면 빌드·서명 확인·트랙 조회까지만 하고 올리지 않습니다.
 - **Play 업로드는 이 워크플로가 맡습니다.** 같은 버전을 로컬(`scripts/export-play-store-release.ps1`로 만든 파일을 Play Console에 직접 올리기, 또는 `play-publish` 스킬)로 또 올리지 않습니다. 같은 versionCode는 Play가 거부하므로 두 번째 업로드는 실패합니다. CI가 실패했을 때만 로컬 업로드로 대신합니다.
@@ -125,8 +124,14 @@ Play Console 등록용 초안과 그래픽 에셋은 아래 위치에 있습니�
 - 등록 입력 문서: `play_store/listing/PLAY_CONSOLE_INTAKE.md`
 - 개인정보 처리방침: `PRIVACY_POLICY.md`, `website/privacy-policy.html`
 
-그래픽 에셋은 필요할 때 아래 스크립트로 재생성할 수 있습니다.
+스토어 그림은 실제 앱 화면과 같은 셰이더로 만듭니다.
 
 ```powershell
-python scripts/generate_assets.py
+python tools/store/shots.py
 ```
+
+## 자료와 라이선스
+
+- 날씨·대기질·해외 지명: [Open-Meteo](https://open-meteo.com) (CC BY 4.0, 무료 API는 비상업용)
+- 글꼴: Pretendard (SIL OFL 1.1, `app/src/main/assets/licenses/`)
+- 소스 코드: 저장소의 `LICENSE`를 따릅니다.

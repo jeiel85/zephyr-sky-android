@@ -10,13 +10,24 @@ def matte(c):
     # 가장자리에 남는 분홍을 반 화소쯤 깎는다
     im = Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
     return np.minimum(a, np.asarray(im).astype(np.float32) / 255)
-def clean(c, a):
+def clean(c, a, snowy=False):
     k = np.array([255, 0, 255], np.float32)
     f = np.where(a[..., None] > 0.05, (c - (1 - a[..., None]) * k) / np.maximum(a[..., None], 0.05), c)
-    # 비침: 가장자리에서만 분홍 기운을 초록 쪽 값에 맞춘다
-    near = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(9))).astype(np.float32) / 255
-    lim = f[..., 1] * 1.12 + 10
-    for ch in (0, 2): f[..., ch] = np.where(near < 0.98, np.minimum(f[..., ch], lim if ch == 2 else np.maximum(lim, f[..., 1] + (f[..., 0] - f[..., 2]).clip(0))), f[..., ch])
+    f = np.clip(f, 0, 255)
+    size = lambda x, k: np.asarray(Image.fromarray((x * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(k))).astype(np.float32) / 255
+    lum = lambda x: x @ np.array([0.30, 0.59, 0.11], np.float32)
+    # 비침 1: 하늘 가까이에서 분홍 기운이 남은 곳(잔가지 사이로 비친 하늘)은 나무 빛깔로 돌린다
+    over = np.minimum(f[..., 0], f[..., 2]) - f[..., 1]; skin = size(a, 31) < 0.5
+    k1 = np.clip((over - 5) / 12, 0, 1) * skin; g = f[..., 1]
+    wood = np.dstack([g * 1.13 + 5, g * 1.0 + 2, g * 0.92 + 2]); f = f * (1 - k1[..., None]) + wood * k1[..., None]
+    # 비침 2: 맨 가장자리 두어 화소는 색을 안쪽에서 가져오고 밝기만 제 것을 쓴다
+    edge = size(a, 5) < 0.97; core = (~edge).astype(np.float32)
+    s = np.asarray(Image.fromarray(np.dstack([f * core[..., None], core * 255]).astype(np.uint8), 'RGBA').filter(ImageFilter.BoxBlur(4))).astype(np.float32)
+    w = s[..., 3:] / 255; inner = s[..., :3] / np.maximum(w, 1e-3); have = np.clip(w[..., 0] / 0.12, 0, 1)
+    # 안쪽이 없는 실가지는 하늘빛이 섞여 희게 뜨므로 나뭇가지만큼 어둡게 누른다(눈 얹힌 그림은 그대로)
+    grey = (lum(f) if snowy else np.minimum(lum(f), 104))[..., None] * np.array([1.04, 1.0, 0.95], np.float32)
+    hue = inner * np.clip(lum(f) / np.maximum(lum(inner), 1), 0.55, 1.5)[..., None]
+    f = np.where(edge[..., None], hue * have[..., None] + grey * (1 - have[..., None]), f)
     f = np.clip(f, 0, 255)
     # 빈 곳의 색을 이웃 색으로 채워, 줄여 읽을 때 분홍이 번지지 않게 한다
     solid = np.dstack([f * (a[..., None] > 0.6), (a > 0.6) * 255.0]).astype(np.uint8)
@@ -35,7 +46,7 @@ for n in sys.argv[2:]:
     for kind in ('snow', 'bare'):
         s = src / f'{n}_{kind}.png'
         if s.exists():
-            c2 = read(s); a2 = matte(c2); save(clean(c2, a2), a2, f'{n}_{kind}.webp', 88)
+            c2 = read(s); a2 = matte(c2); save(clean(c2, a2, kind == 'snow'), a2, f'{n}_{kind}.webp', 88)
     l = src / f'{n}_night.png'
     if l.exists():
         d = read(l); ad = matte(d); lum = d.max(-1)

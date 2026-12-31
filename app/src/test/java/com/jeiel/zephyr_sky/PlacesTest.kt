@@ -44,6 +44,11 @@ class PlacesTest {
         assertTrue(Places.search(all, "중구").map { it.region }.containsAll(listOf("서울특별시", "부산광역시", "대구광역시", "인천광역시", "대전광역시", "울산광역시")))
     }
 
+    @Test fun `쓰다 만 글자는 밖에 묻지 않는다`() {
+        listOf("파리", "괌", "Paris", " 오사카 ").forEach { assertTrue(it, Places.whole(it)) }
+        listOf("", " ", "ㅍ", "파ㄹ", "P").forEach { assertTrue(it, !Places.whole(it)) }
+    }
+
     @Test fun `목록에 자리가 겹치거나 빈 이름이 없다`() {
         assertTrue(all.size > 250)
         assertEquals(all.size, all.map { it.id }.toSet().size)

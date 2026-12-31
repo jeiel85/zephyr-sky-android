@@ -7,9 +7,13 @@ import com.jeiel.zephyr_sky.data.Store
 import com.jeiel.zephyr_sky.data.Weather
 import com.jeiel.zephyr_sky.data.Whereabouts
 import com.jeiel.zephyr_sky.notify.Alerts
+import com.jeiel.zephyr_sky.widget.SkyWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -27,5 +31,7 @@ class ZephyrApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         scope.launch { Alerts.prepare(this@ZephyrApp) }
+        // 보는 곳이나 풍경, 단위를 바꾸면 위젯도 따라간다.
+        scope.launch { store.settings.map { it.place to it.fahrenheit }.distinctUntilChanged().drop(1).collect { SkyWidget.refresh(this@ZephyrApp) } }
     }
 }

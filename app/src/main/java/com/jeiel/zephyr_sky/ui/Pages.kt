@@ -67,7 +67,7 @@ private fun Rule() = HorizontalDivider(color = Look.Line, thickness = 0.5.dp)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PlacesPage(sky: Sky, now: Long, note: String?, onWord: (String) -> Unit, onChoose: (Place) -> Unit, onHere: () -> Unit, onRemove: (Place) -> Unit, onScene: (Place, String) -> Unit, onClose: () -> Unit) = Sheet("어디 하늘을 볼까요", onClose) {
+fun PlacesPage(sky: Sky, now: Long, note: String?, onWord: (String) -> Unit, onMore: (String) -> Unit, onChoose: (Place) -> Unit, onHere: () -> Unit, onRemove: (Place) -> Unit, onScene: (Place, String) -> Unit, onClose: () -> Unit) = Sheet("어디 하늘을 볼까요", onClose) {
     var word by rememberSaveable { mutableStateOf("") }
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Look.Glass).padding(horizontal = 16.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         BasicTextField(
@@ -88,10 +88,11 @@ fun PlacesPage(sky: Sky, now: Long, note: String?, onWord: (String) -> Unit, onC
         val tail = when {
             found.looking -> "더 찾는 중이에요"
             found.offline && found.near.isEmpty() -> "인터넷에 연결되지 않아 시·군·구만 찾을 수 있어요"
-            found.near.isEmpty() && found.far.isEmpty() && word.trim().length > 1 -> "찾은 곳이 없어요. 시·군·구 이름으로 찾아 보세요."
+            found.wide && found.near.isEmpty() && found.far.isEmpty() -> "찾은 곳이 없어요. 시·군·구 이름으로 찾아 보세요."
             else -> null
         }
         tail?.let { Say(it, Modifier.padding(vertical = 16.dp), size = 15.sp, color = Look.Soft) }
+        if (!found.wide && found.near.isNotEmpty() && com.jeiel.zephyr_sky.data.Places.whole(word)) Row(Modifier.padding(vertical = 16.dp)) { Pill("다른 동네와 해외에서도 찾기", { onMore(word) }) }
         return@Sheet
     }
     Row(Modifier.padding(top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Pill("지금 있는 곳으로 보기", onHere) }

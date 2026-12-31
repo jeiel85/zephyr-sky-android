@@ -29,17 +29,32 @@ data class Heaven(
         fun of(at: Long, forecast: Forecast): Heaven {
             val day = forecast.day(at)
             val index = forecast.days.indexOf(day)
+            return place(at, day.rise, day.set, forecast.days.getOrNull(index - 1)?.set ?: (day.set - DAY), forecast.days.getOrNull(index + 1)?.rise ?: (day.rise + DAY))
+        }
+
+        /** 예보가 아직 없을 때. 위도와 경도, 날짜만으로 뜨고 지는 때를 어림한다. */
+        fun guess(at: Long, latitude: Double, longitude: Double): Heaven {
+            val here = java.time.Instant.ofEpochMilli(at + (longitude / 360 * DAY).toLong()).atZone(java.time.ZoneOffset.UTC)
+            val noon = at - (here.toLocalTime().toNanoOfDay() / 1_000_000 - DAY / 2)
+            val lean = Math.toRadians(-23.44 * kotlin.math.cos(2 * PI * (here.dayOfYear + 10) / 365))
+            // 백야와 극야에도 해가 뜨고 지는 틀은 남긴다.
+            val half = kotlin.math.acos((-kotlin.math.tan(Math.toRadians(latitude.coerceIn(-89.0, 89.0))) * kotlin.math.tan(lean)).coerceIn(-0.98, 0.98)) / (2 * PI)
+            val rise = noon - (half * DAY).toLong(); val set = noon + (half * DAY).toLong()
+            return place(at, rise, set, set - DAY, rise + DAY)
+        }
+
+        private fun place(at: Long, dayRise: Long, daySet: Long, lastSet: Long, nextRise: Long): Heaven {
             val phase = phase(at)
             val sun: Float
             val alt: Float
             val clock: Float // 해돋이 0.25, 한낮 0.5, 해넘이 0.75
-            if (at in day.rise..day.set) {
-                sun = (at - day.rise).toFloat() / (day.set - day.rise)
+            if (at in dayRise..daySet) {
+                sun = (at - dayRise).toFloat() / (daySet - dayRise)
                 alt = sin(PI * sun).toFloat() * 58f
                 clock = 0.25f + sun * 0.5f
             } else {
-                val set = if (at < day.rise) forecast.days.getOrNull(index - 1)?.set ?: (day.set - DAY) else day.set
-                val rise = if (at < day.rise) day.rise else forecast.days.getOrNull(index + 1)?.rise ?: (day.rise + DAY)
+                val set = if (at < dayRise) lastSet else daySet
+                val rise = if (at < dayRise) dayRise else nextRise
                 val n = ((at - set).toFloat() / (rise - set)).coerceIn(0f, 1f)
                 sun = if (n < 0.5f) 1f + n * 0.6f else -(1f - n) * 0.6f
                 alt = -minOf(18f, minOf(at - set, rise - at).coerceAtLeast(0) / 60_000f * 0.2f)

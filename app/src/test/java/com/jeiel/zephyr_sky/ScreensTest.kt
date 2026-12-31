@@ -101,7 +101,7 @@ class ScreensTest {
 
     @Test fun places() {
         var word = ""
-        show { PlacesPage(sky, now, null, { word = it }, {}, {}, {}, { _, _ -> }, {}) }
+        show { PlacesPage(sky, now, null, { word = it }, {}, {}, {}, {}, { _, _ -> }, {}) }
         shoot("places")
         rule.onNodeWithContentDescription("제주시 더 보기").performClick(); rule.onNodeWithText("바닷가").assertIsDisplayed(); shoot("places_open")
         rule.onNodeWithContentDescription("시·군·구나 동네 이름").performTextInput("수원"); assertEquals("수원", word)

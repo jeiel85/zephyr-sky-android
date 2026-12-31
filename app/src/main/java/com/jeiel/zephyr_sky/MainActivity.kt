@@ -119,7 +119,7 @@ private fun Main(model: SkyViewModel, onShare: (Forecast, Long) -> Unit) {
         BackHandler(page != Page.HOME) { page = if (page == Page.LICENSE) Page.SETTINGS else Page.HOME }
         AnimatedVisibility(page == Page.PLACES, enter = fadeIn(), exit = fadeOut()) {
             PlacesPage(
-                sky, dial.now, note, model::look, { model.choose(it); page = Page.HOME },
+                sky, dial.now, note, { model.look(it) }, { model.look(it, wide = true) }, { model.choose(it); page = Page.HOME },
                 { if (model.canLocate) model.here { problem -> note = problem; if (problem == null) page = Page.HOME } else locate.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
                 model::remove, model::scenery, { model.look(""); page = Page.HOME },
             )
@@ -153,9 +153,9 @@ private fun Scenery(sky: Sky, dial: Dial, veil: Float) {
     var broken by remember { mutableStateOf(false) }
     val f = sky.forecast
     val at = dial.at
-    val state = if (f != null) SceneState.of(f, at, sky.place.lat) else SceneState()
+    val state = if (f != null) SceneState.of(f, at, sky.place.lat) else SceneState.waiting(at, sky.place.lat, sky.place.lon)
     if (broken) {
-        val alt = f?.let { Heaven.of(at, it).alt } ?: 40f
+        val alt = state.alt
         val (top, low) = when { alt > 8 -> Color(0xFF2F78C4) to Color(0xFFB9DDF0); alt > -4 -> Color(0xFF3A4A86) to Color(0xFFF0A070); else -> Color(0xFF0A1530) to Color(0xFF2B3D6B) }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top, low)))); return
     }

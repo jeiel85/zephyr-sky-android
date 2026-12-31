@@ -1,0 +1,20 @@
+<ko-KR>
+v3.0.0 화면이 곧 하늘인 날씨 앱으로 다시 만들었습니다
+
+• 화면 전체가 지금 하늘입니다. 해와 달, 구름, 비와 눈, 노을, 철마다 다른 나무까지 예보대로 그립니다
+• 화면을 밀면 어제부터 열흘 뒤까지 시간이 흐릅니다
+• 언제 비가 오고 그치는지 한 문장으로 알려 줍니다
+• 나갈 때와 들어올 때의 옷차림, 10일 예보, 미세먼지
+• 여러 장소 저장, 홈 화면 위젯, 그림 보내기, 켠 것만 울리는 알림
+• 도시를 찾으면 엉뚱한 곳의 날씨가 나오던 문제를 고쳤습니다
+</ko-KR>
+<en-US>
+v3.0.0 Rebuilt from scratch: the whole screen is the sky
+
+• Sun, moon, clouds, rain, snow, dusk and seasonal trees are drawn live from the forecast
+• Swipe to move through time, from yesterday to ten days ahead
+• One sentence tells you when the rain starts or stops
+• 10-day forecast, air quality, what to wear when you leave and return
+• Saved places, home screen widget, image sharing, optional alerts
+• Fixed city search returning weather for the wrong place
+</en-US>
