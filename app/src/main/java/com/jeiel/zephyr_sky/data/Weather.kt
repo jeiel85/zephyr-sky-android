@@ -14,22 +14,25 @@ import java.util.Locale
 
 /** 예보를 받아 기기에 둔다. 연결이 없으면 마지막으로 받은 것을 쓴다. */
 class Weather(private val folder: File, private val web: (String) -> String = Web::get, private val clock: () -> Long = System::currentTimeMillis) {
-    private val memory = HashMap<String, Forecast>()
+    /** 어느 자리의 예보인지 함께 둔다. '지금 있는 곳'은 자리가 바뀌어도 이름표가 같다. */
+    private class Held(val lat: Double, val lon: Double, val forecast: Forecast)
+
+    private val memory = HashMap<String, Held>()
 
     /** 받아 둔 예보. 지금 시각이 그 안에 들지 않을 만큼 오래됐으면 없는 것으로 친다. */
     suspend fun kept(place: Place): Forecast? = withContext(Dispatchers.IO) {
-        val f = synchronized(memory) { memory[place.id] } ?: read(place)?.also { synchronized(memory) { memory[place.id] = it } }
+        val held = synchronized(memory) { memory[place.id] } ?: read(place)?.also { synchronized(memory) { memory[place.id] = it } }
+        // 멀리 옮겼으면 옛 자리의 예보를 보이지 않는다.
+        val f = held?.takeIf { Places.distance(place, it.lat, it.lon) <= FAR }?.forecast
         f?.takeIf { clock() < it.to - 6 * Forecast.HOUR }
     }
 
-    private fun read(place: Place): Forecast? {
+    private fun read(place: Place): Held? {
         val file = file(place)
         if (!file.isFile) return null
         return try {
             val o = JSONObject(file.readText())
-            // 지금 있는 곳은 자리가 바뀐다. 멀리 옮겼으면 옛 자리의 예보를 보이지 않는다.
-            if (Places.distance(place, o.getDouble("lat"), o.getDouble("lon")) > 15) return null
-            Forecast.read(o.getString("weather"), o.optString("air").ifEmpty { null }, o.getLong("got"))
+            Held(o.getDouble("lat"), o.getDouble("lon"), Forecast.read(o.getString("weather"), o.optString("air").ifEmpty { null }, o.getLong("got")))
         } catch (e: JSONException) {
             Log.w("Weather", "받아 둔 예보가 망가져 버림", e); file.delete(); null
         }
@@ -47,11 +50,12 @@ class Weather(private val folder: File, private val web: (String) -> String = We
         val forecast = try { Forecast.read(text, dust, got) } catch (e: Exception) { throw IOException("예보를 읽지 못함", e) }
         withContext(Dispatchers.IO) {
             folder.mkdirs()
-            val spare = File(folder, "new")
+            // 여러 곳을 한꺼번에 받을 수 있으므로 임시 파일은 저마다 쓰고, 바꿔 끼우는 것은 차례로 한다.
+            val spare = File.createTempFile("new", null, folder)
             spare.writeText(JSONObject().put("got", got).put("lat", place.lat).put("lon", place.lon).put("weather", text).put("air", dust.orEmpty()).toString())
-            if (!spare.renameTo(file(place))) { file(place).delete(); spare.renameTo(file(place)) }
+            synchronized(folder) { if (!spare.renameTo(file(place))) { file(place).delete(); if (!spare.renameTo(file(place))) { spare.delete(); Log.w("Weather", "예보를 보관하지 못함: ${place.name}") } } }
         }
-        synchronized(memory) { memory[place.id] = forecast }
+        synchronized(memory) { memory[place.id] = Held(place.lat, place.lon, forecast) }
         forecast
     }
 
@@ -61,6 +65,7 @@ class Weather(private val folder: File, private val web: (String) -> String = We
 
     companion object {
         const val FRESH = 20 * 60_000L
+        private const val FAR = 15.0
         private const val WEATHER = "https://api.open-meteo.com/v1/forecast"
         private const val AIR = "https://air-quality-api.open-meteo.com/v1/air-quality"
         private const val FIELDS = "hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,uv_index" +

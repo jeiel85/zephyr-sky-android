@@ -88,10 +88,15 @@ class Forecast(val got: Long, val zone: ZoneId, val hours: List<Moment>, val day
             val date = d.getJSONArray("time")
             val days = (0 until date.length()).filter { !d.getJSONArray("temperature_2m_max").isNull(it) }.map { i ->
                 fun n(name: String) = d.getJSONArray(name).number(i)
+                val rise = d.getJSONArray("sunrise").getLong(i) * 1000; val set = d.getJSONArray("sunset").getLong(i) * 1000
+                val sign = d.getJSONArray("weather_code").whole(i)
+                // 하루의 부호는 그날 가장 궂은 한때를 말한다. 갠 날이 흐린 날이 되지 않게 구름은 낮 동안의 평균으로 본다.
+                val light = hours.filter { it.at in rise..set }
+                val sky = if (light.size >= 6) light.sumOf { it.cloud.toDouble() }.toFloat() / light.size else when (sign) { 0 -> 0f; 1 -> 0.3f; 2 -> 0.6f; else -> 0.95f }
                 Day(
                     // 하루의 시작 시각을 그 시간대의 날짜로 읽는다.
-                    Instant.ofEpochSecond(date.getLong(i)).atZone(zone).toLocalDate(), kind(d.getJSONArray("weather_code").whole(i), d.getJSONArray("weather_code").whole(i), n("precipitation_sum"), 0.5f),
-                    n("temperature_2m_max"), n("temperature_2m_min"), d.getJSONArray("sunrise").getLong(i) * 1000, d.getJSONArray("sunset").getLong(i) * 1000,
+                    Instant.ofEpochSecond(date.getLong(i)).atZone(zone).toLocalDate(), kind(sign, sign, n("precipitation_sum"), sky),
+                    n("temperature_2m_max"), n("temperature_2m_min"), rise, set,
                     n("precipitation_sum"), n("precipitation_probability_max"), n("uv_index_max"),
                 )
             }

@@ -43,7 +43,13 @@ class SkyViewModel(app: Application) : AndroidViewModel(app) {
     private var looking: Job? = null
 
     init {
-        viewModelScope.launch { store.settings.value.places.forEach { p -> zephyr.weather.kept(p)?.let { f -> put(p, f) } }; refresh(false) }
+        viewModelScope.launch { recall(); store.settings.value.places.forEach { p -> zephyr.weather.kept(p)?.let { f -> put(p, f) } }; refresh(false) }
+    }
+
+    /** 2.x에서 고른 해외 도시를 한 번 찾아 이어받는다. 연결이 없으면 다음에 다시 찾는다. */
+    private suspend fun recall() {
+        val name = store.wish ?: return
+        try { store.grant(zephyr.places.far(name).firstOrNull()) } catch (e: IOException) { Log.i("Sky", "옛 도시를 아직 못 찾음: ${e.message}") }
     }
 
     private fun put(p: Place, f: Forecast) = inner.update { it.copy(forecasts = it.forecasts + (p.id to f)) }

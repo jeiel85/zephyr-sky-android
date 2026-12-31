@@ -78,8 +78,8 @@ object Alerts {
         for (code in listOf(MORNING, EVENING)) {
             val at = plan[code]
             val before = book.getLong("at$code", 0)
-            // 막 지난 알람은 늦게 올 수 있으므로 한 시간은 그대로 둔다.
-            if (at != null && before in (now - Forecast.HOUR)..now) continue
+            // 막 지난 알람은 늦게 올 수 있으므로 한 시간은 그대로 둔다. 재부팅이나 강제 종료로 걸어 둔 것이 사라졌으면 새로 건다.
+            if (at != null && before in (now - Forecast.HOUR)..now && waiting(app, code)) continue
             if (at == null) cancel(app, code) else schedule(app, code, at)
             book.edit { if (at == null) remove("at$code") else putLong("at$code", at) }
         }
@@ -104,6 +104,8 @@ object Alerts {
     private fun pending(context: Context, code: Int, idle: Boolean) = PendingIntent.getBroadcast(
         context, if (idle) code + IDLE else code, Intent(context, AlarmReceiver::class.java).putExtra("code", code), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+
+    private fun waiting(context: Context, code: Int) = PendingIntent.getBroadcast(context, code, Intent(context, AlarmReceiver::class.java), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE) != null
 
     private fun schedule(context: Context, code: Int, at: Long) {
         val manager = context.getSystemService(AlarmManager::class.java)

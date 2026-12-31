@@ -7,6 +7,9 @@ import com.jeiel.zephyr_sky.data.Place
 import com.jeiel.zephyr_sky.data.Places
 import com.jeiel.zephyr_sky.data.Store
 import com.jeiel.zephyr_sky.data.Weather
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -107,6 +110,40 @@ class PlacesTest {
         assertNotNull(weather().kept(here.copy(lat = 37.52))); assertNull(weather().kept(here.copy(lat = 35.1)))
         now = Samples.at(12, 0); assertNull(weather().kept(here))
         now = Samples.at(0, 9); folder.root.listFiles()!!.first { it.name == "here.json" }.writeText("{깨진"); assertNull(weather().kept(here))
+    }
+
+    @Test fun `앱을 켠 채 멀리 옮겨도 옛 자리의 예보를 보이지 않는다`() = runBlocking {
+        val w = Weather(folder.root, { if ("air" in it) throw IOException() else Samples.json() }, { Samples.at(0, 9) })
+        val here = Place("집", "", 37.5, 127.0, "city", here = true); w.fetch(here)
+        assertNotNull(w.kept(here)); assertNull(w.kept(here.copy(name = "부산", lat = 35.1, lon = 129.0)))
+    }
+
+    @Test fun `여러 곳을 한꺼번에 받아도 섞이지 않는다`() = runBlocking {
+        val list = (0 until 12).map { Place("곳$it", "", 34.0 + it * 0.3, 127.0, "city") }
+        val web = { a: String -> val lat = Regex("latitude=([0-9.]+)").find(a)!!.groupValues[1].toDouble(); if ("air" in a) throw IOException() else Samples.json(temp = { lat }) }
+        val w = Weather(folder.root, web, { Samples.at(0, 9) })
+        repeat(3) { list.map { p -> async(Dispatchers.IO) { w.fetch(p) } }.awaitAll() }
+        val again = Weather(folder.root, { throw IOException() }, { Samples.at(0, 9) })
+        list.forEach { p -> assertEquals(p.name, p.lat.toFloat(), again.kept(p)!!.at(Samples.at(0, 9)).temp, 0.02f) }
+        assertEquals(list.size, folder.root.listFiles()!!.size)
+    }
+
+    @Test fun `목록에 없던 옛 도시를 잊지 않고 이어받는다`() {
+        context.getSharedPreferences("zephyr_sky_prefs", 0).edit(commit = true) { putString("pref_key_last_city", "Paris") }
+        val first = Store(context) { all }
+        assertEquals("Paris", first.wish); assertEquals("서울", first.settings.value.place.name)
+        first.change { it.copy(fahrenheit = true) }
+        val second = Store(context) { all }; assertEquals("설정을 바꿔도 남는다", "Paris", second.wish)
+        val paris = Place("파리", "프랑스", 48.853, 2.349, "city"); second.grant(paris)
+        val third = Store(context) { all }; assertNull(third.wish); assertEquals(listOf(paris), third.settings.value.places); assertEquals(paris, third.settings.value.place); assertTrue(third.settings.value.fahrenheit)
+    }
+
+    @Test fun `그새 다른 곳을 골랐으면 옛 도시는 목록에만 더한다`() {
+        context.getSharedPreferences("zephyr_sky_prefs", 0).edit(commit = true) { putString("pref_key_last_city", "Paris") }
+        val s = Store(context) { all }; val busan = Places.search(all, "해운대").first()
+        s.change { it.copy(places = it.places + busan, current = busan.id) }; s.grant(Place("파리", "프랑스", 48.853, 2.349, "city"))
+        assertEquals(busan, s.settings.value.place); assertEquals(3, s.settings.value.places.size)
+        s.grant(Place.SEOUL); assertEquals(3, s.settings.value.places.size)
     }
 
     @Test fun `서버에는 1km쯤으로 뭉갠 자리만 보낸다`() = runBlocking {

@@ -46,6 +46,17 @@ class AlertsTest {
         assertEquals(0, manager.scheduledAlarms.size)
     }
 
+    @Test fun `꺼 둔 사이 지난 알람 때문에 다음 알람을 놓치지 않는다`() {
+        val alarms = app.getSystemService(AlarmManager::class.java); val now = System.currentTimeMillis()
+        app.store.change { it.copy(morning = true) }; Alerts.sync(app, now)
+        val at = app.getSharedPreferences("alerts", Context.MODE_PRIVATE).getLong("at1", 0); val late = at + 30 * 60_000
+        Alerts.sync(app, late); assertEquals("늦게 올 수 있으면 기다린다", at, shadowOf(alarms).scheduledAlarms.minOf { it.triggerAtMs })
+        // 재부팅하면 걸어 둔 알람도, 그 표도 사라진다.
+        shadowOf(alarms).scheduledAlarms.toList().forEach { a -> val p = shadowOf(a.operation).let { a.operation!! }; alarms.cancel(p); p.cancel() }
+        Alerts.sync(app, late)
+        assertEquals(2, shadowOf(alarms).scheduledAlarms.size); assertTrue(shadowOf(alarms).scheduledAlarms.all { it.triggerAtMs > late })
+    }
+
     @Test fun `아침 글에는 비와 옷차림이 든다`() {
         val n = Alerts.morning(forecast(json(temp = { 8.0 + (it.mod(24)) / 4.0 }, rain = mapOf(16 to 2.0))), s, at(0, 7))
         assertEquals("서울 8°에서 14°까지, 비", n.title)

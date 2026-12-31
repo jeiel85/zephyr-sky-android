@@ -21,11 +21,15 @@ data class Settings(
 class Store(context: Context, private val catalog: () -> List<Place>) {
     private val prefs: SharedPreferences = context.getSharedPreferences("zephyr_sky_prefs", Context.MODE_PRIVATE)
     private val old: SharedPreferences = context.getSharedPreferences("skyline_weather_prefs", Context.MODE_PRIVATE)
+    /** 2.x에서 고른 도시인데 앱의 목록에 없는 이름. 자리를 찾아 줄 때까지 기억한다. */
+    var wish: String? = null
+        private set
     private val flow = MutableStateFlow(read())
     val settings: StateFlow<Settings> = flow
 
     private fun read(): Settings {
         val d = Settings()
+        wish = prefs.getString("wish", null)
         val places = prefs.getString("places", null)?.let { text -> JSONArray(text).let { a -> (0 until a.length()).map { Place.of(a.getJSONObject(it)) } } }?.takeIf { it.isNotEmpty() } ?: inherit()
         return Settings(
             places, prefs.getString("current", null) ?: places.first().id, prefs.getBoolean(FAHRENHEIT, old.getBoolean(FAHRENHEIT, false)),
@@ -41,7 +45,15 @@ class Store(context: Context, private val catalog: () -> List<Place>) {
         val lat = from.getString("pref_key_last_latitude", null)?.toDoubleOrNull()
         val lon = from.getString("pref_key_last_longitude", null)?.toDoubleOrNull()
         val near = Places.search(catalog(), name).firstOrNull()
-        return listOf(if (lat != null && lon != null) Place(name, "", lat, lon, near?.scene ?: "valley", here = true) else near ?: Place.SEOUL)
+        if (lat == null || lon == null) { if (near == null) wish = name; return listOf(near ?: Place.SEOUL) }
+        return listOf(Place(name, "", lat, lon, near?.scene ?: "valley", here = true))
+    }
+
+    /** 옛 도시의 자리를 찾았다(없는 이름이면 null). 그새 다른 곳을 고르지 않았으면 그곳을 보인다. */
+    fun grant(found: Place?) {
+        if (wish == null) return
+        wish = null; prefs.edit { remove("wish") }
+        if (found != null) change { s -> if (s.places == listOf(Place.SEOUL)) s.copy(places = listOf(found), current = found.id) else if (s.places.any { it.id == found.id }) s else s.copy(places = s.places + found) }
     }
 
     @Synchronized
@@ -49,6 +61,7 @@ class Store(context: Context, private val catalog: () -> List<Place>) {
         val s = edit(flow.value)
         if (s == flow.value) return
         prefs.edit {
+            wish?.let { putString("wish", it) }
             putString("places", JSONArray().apply { s.places.forEach { put(it.json()) } }.toString()); putString("current", s.current); putBoolean(FAHRENHEIT, s.fahrenheit)
             putInt("go", s.go); putInt("back", s.back); putBoolean("morning", s.morning); putInt("morningAt", s.morningAt)
             putBoolean("rain", s.rain); putBoolean("change", s.change); putBoolean("parallax", s.parallax)

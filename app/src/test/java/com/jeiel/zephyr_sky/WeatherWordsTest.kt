@@ -52,6 +52,13 @@ class WeatherWordsTest {
 
     @Test fun `부호가 비여도 내리는 양이 없으면 비라고 하지 않는다`() = assertEquals(Kind.OVERCAST, Forecast.kind(61, 61, 0f, 0.95f))
 
+    @Test fun `하루의 하늘은 낮 동안의 구름을 따른다`() {
+        fun day(cloud: (Int) -> Int, code: Int, empty: Int = 0) = forecast(json(cloud = cloud, code = { code }, empty = empty)).days
+        assertEquals(Kind.CLEAR, day({ 5 }, 0)[2].kind); assertEquals(Kind.OVERCAST, day({ 100 }, 3)[2].kind); assertEquals(Kind.CLOUDY, day({ 65 }, 2)[2].kind)
+        assertEquals("아침 한때만 흐린 날", Kind.FEW, day({ if (it.mod(24) in 6..8) 100 else 10 }, 3)[2].kind)
+        assertEquals("시간별 값이 비면 부호로", Kind.OVERCAST, day({ 0 }, 3, empty = 24).last().kind)
+    }
+
     @Test fun `한 시간 멎는 것은 그친 것이 아니다`() {
         val f = forecast(json(rain = mapOf(10 to 1.0, 12 to 1.0, 13 to 1.0)))
         assertEquals("오후 2시쯤 비가 그쳐요", Say.headline(f, at(0, 10, 5), false))
