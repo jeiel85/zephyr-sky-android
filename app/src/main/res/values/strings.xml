@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Zephyr Sky</string>
+    <string name="widget_name">지금 하늘</string>
+    <string name="widget_about">고른 곳의 하늘과 기온을 홈 화면에 보여 줘요</string>
 </resources>

@@ -1,0 +1,6 @@
+{
+  "valley": {"horizon": 0.52, "far": "far_ridge", "farZoom": 1.9, "farBase": 0.86, "pines": [[0.24, 0.70, 0.36, 0.17]]},
+  "coast": {"horizon": 0.50, "water": 1, "pines": [[0.66, 0.50, 0.21, 0.12], [0.94, 0.47, 0.14, 0.12]]},
+  "city": {"horizon": 0.52, "far": "far_ridge", "farZoom": 1.5, "farBase": 0.80},
+  "river": {"horizon": 0.44, "water": 2, "far": "far_bank", "farZoom": 1.7, "farBase": 0.62}
+}
