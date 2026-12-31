@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
    Android 11 이하의 자동 백업 규칙.
-   앱 설정에는 마지막으로 고른 도시와 현재 위치 좌표가 들어 있다. 개인정보 처리방침대로
-   기기 안에만 두기 위해 SharedPreferences 전체를 백업에서 뺀다.
+   앱 설정과 받아 둔 예보에는 고른 곳과 현재 위치의 좌표가 들어 있다. 개인정보 처리방침대로
+   기기 안에만 두기 위해 설정과 받아 둔 예보를 백업에서 뺀다.
 -->
 <full-backup-content>
     <exclude domain="sharedpref" path="." />
+    <exclude domain="file" path="." />
 </full-backup-content>

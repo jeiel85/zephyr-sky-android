@@ -700,12 +700,10 @@ gh release view vX.Y.Z
 
 이 섹션은 Zephyr Sky 프로젝트 고유 정책입니다.
 
-- **프로젝트 명**: Zephyr Sky (Sophisticated Minimalist Weather App)
-- **디자인 철학**: 정제된 그라데이션 UI, 최소한의 정보 노출, 유려한 애니메이션.
-- **아키텍처**: Clean Architecture + MVVM 패턴
-  - `app/src/main/java/com/example/data/`: Retrofit, Room DB, Repository 구현체, 데이터 모델
-  - `app/src/main/java/com/example/ui/`: Jetpack Compose UI (Screens, Components, Theme, ViewModels)
-  - `app/src/main/java/com/example/MainActivity.kt`: 메인 진입 액티비티
+- **프로젝트 명**: Zephyr Sky — 화면이 곧 하늘인 날씨 앱
+- **디자인 철학**: 정보보다 풍경이 먼저. 첫 화면에는 기온, 한 문장, 시간 띠만 둡니다. 카드로 정보를 늘어놓지 않습니다. 화면 문구는 '~해요' 투로 짧게 씁니다.
+- **아키텍처**: MVVM. 폴더별 책임은 `README.md`의 "구조"에 있습니다. 구조가 바뀌면 그 표도 고칩니다.
+- **풍경**: `app/src/main/assets/scene/`의 셰이더가 앱·위젯·공유 그림·스토어 그림에 함께 쓰입니다. 고치면 `tools/scene/preview.py`로 네 풍경의 낮·노을·밤·비·눈을 눈으로 확인합니다. `Framing`(SceneSpec.kt)의 셈을 바꾸면 `tools/scene/preview.js`도 같이 바꿉니다.
 
 ### 코드 스타일
 - Modern Android 개발 규격 (Kotlin, Jetpack Compose) 준수.
@@ -713,23 +711,20 @@ gh release view vX.Y.Z
 - 로직과 UI 렌더링 코드의 엄격한 분리.
 
 ### 빌드 및 배포 제약
-- 안드로이드 빌드 시 SDK 36 규격을 준수하고, R8 관련 Proguard 규칙(`app/proguard-rules.pro`)을 유지할 것.
+- compileSdk·targetSdk 36, minSdk 24(java.time은 desugaring), OpenGL ES 3.0 필수.
+- `app/build.gradle.kts`의 `versionName =`·`versionCode = … ?: 300` 줄은 릴리스 워크플로가 글자로 읽습니다. 모양을 바꾸지 않습니다.
 - GitHub Actions 워크플로우 수정 시 빌드 환경을 Gradle Kotlin 방식으로 맞추어 줄 것.
 
 ---
 
 ## Appendix B. 핵심 기술 스택
 
-- **Framework**: Android Native (Kotlin, Jetpack Compose)
-- **State Management**: Jetpack ViewModel
-- **Local Storage**: Room Database, DataStore Preferences
-- **AI SDK**: Firebase AI SDK (Gemini SDK)
-- **Network**: Retrofit 2, OkHttp 3, Moshi
-- **Camera**: CameraX (Camera2)
-- **Location**: Google Play Services Location
-- **UI Components**: Material 3, Coil (Image loading)
-- **Testing**: JUnit 4, Robolectric, Roborazzi (Screenshot testing)
-- **Build System**: Gradle Kotlin DSL, Version Catalogs (`libs.versions.toml`)
+- **화면**: Kotlin, Jetpack Compose, Material 3(색과 글꼴은 `ui/Look.kt`)
+- **풍경**: OpenGL ES 3.0 (`GLSurfaceView`, 화면 없는 그림은 EGL pbuffer)
+- **통신·저장**: `HttpURLConnection`, `org.json`, SharedPreferences와 앱 폴더의 JSON 파일
+- **뒤에서 도는 일**: AlarmManager(정한 시각 알림), WorkManager(비 소식·위젯)
+- **시험**: JUnit 4, Robolectric, Roborazzi
+- **빌드**: Gradle Kotlin DSL, Version Catalogs (`libs.versions.toml`)
 
 ---
 
@@ -751,5 +746,6 @@ gh release view vX.Y.Z
 
 ## Appendix D. 자주 발생하는 문제 및 해결 (Troubleshooting)
 
-- **Gemini API Key**: 로컬 테스트 진행 시 `.env` 파일에 `GEMINI_API_KEY` 필수 입력.
-- **R8/Proguard**: Room DB 및 Moshi/Retrofit 등 JSON 파싱 라이브러리 사용에 필요한 난독화 예외 규칙 처리 필수.
+- **화면이 통째로 검다**: 셰이더에 NaN이 들어간 것입니다. 시간 누적 때문에 한 번 들어가면 번집니다. `SceneTest`의 "어느 시각에도 셀 수 있는 값만 낸다"를 먼저 봅니다.
+- **Robolectric에서 시험이 끝나지 않는다**: GL 화면이 화면 갱신을 계속 부탁하는 것입니다. `SceneSurface.beat()`는 판이 생긴 뒤에만 돌아야 합니다.
+- **Gradle 9.3.1에서 `settings.gradle.kts` 컴파일 실패**: 래퍼를 9.4.1 이상으로 씁니다.

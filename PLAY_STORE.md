@@ -18,15 +18,9 @@ Play Console 스토어 등록정보에 넣을 문구와 준비물을 정리한 �
 
 ## 스토어에 적으면 안 되는 것
 
-아래 기능은 앱에 **없습니다.** 스토어 문구, 스크린샷 설명, 태그에 넣지 않습니다.
-
-- 자외선(UV) 지수, 강수 확률, 시정, 이슬점
-- 일별(주간) 예보, 48시간 예보, 기온·강수 그래프, 야외 활동 지수
-- 즐겨찾기(여러 지역 저장)
-- 홈 화면 위젯
-- 날씨 경보 알림(강풍·한파·폭염·자외선·대기질), 앱이 닫혀 있을 때 갱신되는 알림
-
-만들기로 정하면 구현한 뒤에 이 문서와 스토어 문구에 추가합니다.
+- 기상 특보·재난 경보(앱에 없음), "정확한"·"실시간" 같은 정확도 주장(예보 모델 값입니다)
+- 자동으로 움직이는 배경화면(아직 없음)
+- 영어 화면(없음). 영어 등록정보를 올리면 이 점을 적습니다.
 
 ## 스토어 등록정보 문구
 
@@ -34,84 +28,60 @@ Play Console 스토어 등록정보에 넣을 문구와 준비물을 정리한 �
 
 #### 간단한 설명 (80자 이내)
 ```
-아름다운 그라데이션과 미니멀한 디자인의 날씨 앱
+화면이 곧 하늘. 밀면 예보대로 시간이 흐르는 날씨 앱
 ```
 
 #### 자세한 설명
 ```
-Zephyr Sky — 잔잔한 다크 톤의 미니멀 날씨 앱
+켜는 순간, 화면 전체가 지금 하늘입니다.
 
-지금 날씨와 오늘 하루의 흐름을 한 화면에서 확인합니다.
+해가 낮아지면 노을이 지고, 비가 오면 창에 빗방울이 맺히고, 눈이 내리면 지붕에 쌓입니다. 골짜기 마을, 바닷가, 도시, 강가. 네 풍경이 받은 예보대로 움직입니다.
 
-주요 기능
-- 도시 이름으로 날씨 검색 (서울, 부산, 제주, Tokyo, New York 등)
-- 버튼을 누르면 현재 위치의 날씨 조회 (선택)
-- 현재 기온과 오늘의 최고·최저 기온
-- 3시간 간격 시간별 예보
-- 체감 온도, 습도, 바람, 기압, 구름량, 일출·일몰 시각
-- 미세먼지(PM10)·초미세먼지(PM2.5)와 유럽 AQI 기준 대기질 등급
-- 다크 / 라이트 / 시스템 테마, 섭씨·화씨 전환
-- 현재 기온 알림 (선택): 앱을 열거나 새로고침했을 때의 기온을 알림창에 고정해 둡니다. 앱이 닫혀 있는 동안에는 갱신되지 않습니다.
+밀면 시간이 흐릅니다
+- 화면을 밀면 어제부터 열흘 뒤까지 하늘과 기온이 함께 바뀝니다.
+- 재생 단추를 누르면 하루가 이어서 흐릅니다.
+
+한 문장으로 먼저 말합니다
+- "오후 4시쯤부터 비가 와요", "어제 이맘때보다 8° 추워요"처럼 지금 필요한 한 가지를 알려 줍니다.
+
+자세히 보고 싶을 때
+- 나갈 때와 들어올 때의 날씨와 옷차림
+- 10일 예보
+- 환경부 등급 기준 미세먼지와 초미세먼지
+- 바람, 습도, 자외선, 해 뜨고 지는 때, 달의 모양
+
+내 곳곳의 하늘
+- 국내 시·군·구와 주요 동네, 해외 도시를 저장합니다.
+- 장소마다 풍경을 고를 수 있습니다.
+- 같은 풍경을 홈 화면 위젯으로 놓습니다.
+- 지금 보는 하늘을 그림 한 장으로 보냅니다.
+
+알림은 켠 것만
+- 아침 날씨, 비나 눈이 오기 전, 내일 크게 달라질 때. 모두 꺼진 채로 시작합니다.
 
 개인정보
-- 위치 권한은 현재 위치 버튼을 누를 때만, 알림 권한은 현재 기온 알림을 켤 때만 요청합니다.
-- 도시 이름과 대략적인 좌표는 날씨 조회를 위해 Open-Meteo에만 전송합니다.
-- 마지막 도시·좌표와 설정은 기기 안에만 저장하며 백업 대상에서 제외합니다.
-- 광고와 분석 도구가 없습니다.
+- 회원 가입, 광고, 분석 도구가 없습니다.
+- 현재 위치는 눌렀을 때만 묻고, 약 1km로 줄인 좌표만 날씨 서비스(Open-Meteo)에 보냅니다.
 
-날씨 데이터: Open-Meteo (https://open-meteo.com)
+날씨 자료: Open-Meteo.com (CC BY 4.0). 미세먼지는 CAMS 예측값이라 측정소의 값과 다를 수 있습니다.
+OpenGL ES 3.0을 지원하는 기기가 필요합니다.
 ```
-
-### English
-
-#### Short description (80 chars max)
-```
-A calm, minimal weather app with gradient skies
-```
-
-#### Full description
-```
-Zephyr Sky — a calm, minimal weather app
-
-See the current weather and how the day unfolds on a single screen.
-
-Features
-- Search weather by city name (Seoul, Busan, Jeju, Tokyo, New York and more)
-- Weather for your current location when you tap the location button (optional)
-- Current temperature with today's high and low
-- Hourly forecast in 3-hour steps
-- Feels-like temperature, humidity, wind, pressure, cloud cover, sunrise and sunset
-- PM10 and PM2.5 with an air quality grade based on the European AQI
-- Dark / light / system theme, Celsius and Fahrenheit
-- Current temperature notification (optional): pins the temperature from the last time you opened or refreshed the app. It is not updated while the app is closed.
-
-Privacy
-- Location permission is requested only when you tap the location button, and notification permission only when you turn the notification on.
-- City names and approximate coordinates are sent only to Open-Meteo to fetch weather.
-- Your last city, coordinates and settings stay on the device and are excluded from backup.
-- No ads and no analytics.
-
-Weather data: Open-Meteo (https://open-meteo.com)
-```
-
-> 앱 화면의 문구는 한국어와 영어가 섞여 있고 영어 전용 번역은 없습니다. 영어 등록정보를 올릴지는 그 점을 고려해 정합니다.
 
 ## 태그
 
 ```
-날씨, 기상, 예보, 미니멀, 대기질, 미세먼지, 다크모드
-weather, forecast, minimal, air quality, hourly, dark mode
+날씨, 기상, 예보, 미세먼지, 위젯, 풍경
 ```
 
 ## 그래픽 에셋
 
-| 에셋 | 파일 | 상태 |
-|------|------|------|
-| 앱 아이콘 512×512 | `play_store/assets/icon_512.png` | **예전 그림** — v2.0.7에서 바꾼 런처 아이콘(`website/assets/icon_512.png`)과 다른 파일입니다. 스토어 아이콘을 바꿀 때 함께 교체합니다. |
-| 피처 그래픽 1024×500 | `play_store/assets/feature_1024x500.png` | 준비됨 |
-| 폰 스크린샷 1080×1920 | `play_store/assets/screenshots/*.png` | **목업** — `scripts/generate_assets.py`가 그린 그림이며 실제 앱 화면과 다릅니다. 실제 기기 캡처로 교체해야 합니다. |
+| 에셋 | 파일 |
+|------|------|
+| 앱 아이콘 512×512 | `play_store/assets/icon_512.png` (`scripts/apply_launcher_icons.py`가 런처 아이콘과 함께 만듦) |
+| 피처 그래픽 1024×500 | `play_store/assets/feature_1024x500.png` |
+| 폰 스크린샷 1080×2160 | `play_store/assets/screenshots/*.png` 7장. 앱의 셰이더로 그린 풍경 위에 앱의 진짜 화면을 얹은 것 |
 
-스크린샷으로 쓸 수 있는 실제 화면: 현재 날씨(기온·최고/최저), 시간별 예보, 상세 정보(습도·풍속·체감·기압·구름량·일출/일몰), 대기질 카드, 도시 검색, 테마·알림 설정.
+모두 `python tools/store/shots.py`로 다시 만듭니다.
 
 ## 개인정보 처리방침
 

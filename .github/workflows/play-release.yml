@@ -3,7 +3,7 @@
 # - 태그 v<x.y.z>가 올라오면 그 버전을 올립니다. 같은 태그로 release.yml(GitHub 릴리스, APK)도 함께 돌며,
 #   둘은 하는 일이 겹치지 않습니다(release.yml은 Play에 올리지 않고, 이 워크플로는 GitHub 릴리스를 만들지 않음).
 # - Actions 화면에서 손으로 돌릴 수도 있습니다(version 입력). dry_run을 켜면 빌드·서명 확인·트랙 조회까지만 하고 올리지 않습니다.
-# 비밀값은 GitHub 환경 'play'에만 있고, 그 환경은 jeiel85의 승인을 받아야 실행됩니다(main 브랜치·v* 태그만).
+# 비밀값은 GitHub 환경 'play'에만 있습니다(main 브랜치·v* 태그만). 필수 검토자가 없어 태그를 밀면 승인 없이 바로 올라갑니다.
 name: Play release
 
 on:

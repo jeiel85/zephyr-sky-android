@@ -3,442 +3,117 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Zephyr Sky는 실시간 날씨, 대기질, 시간별 예보를 정제된 그라데이션 UI로 보여주는 미니멀 Android 날씨 앱입니다.">
+  <meta name="description" content="Zephyr Sky는 화면 전체가 그 순간의 하늘인 Android 날씨 앱입니다. 밀면 예보대로 시간이 흐릅니다.">
   <meta property="og:title" content="Zephyr Sky">
-  <meta property="og:description" content="아름다운 그라데이션과 미니멀한 디자인의 날씨 앱">
-  <meta property="og:image" content="assets/feature_1024x500.png">
-  <title>Zephyr Sky - Minimal Weather for Android</title>
-  <link rel="icon" type="image/png" href="assets/icon_512.png">
+  <meta property="og:description" content="화면이 곧 하늘인 날씨 앱">
+  <meta property="og:image" content="https://jeiel85.github.io/zephyr-sky-android/assets/feature_1024x500.png">
+  <title>Zephyr Sky - 화면이 곧 하늘인 날씨 앱</title>
+  <link rel="icon" type="image/png" href="favicon.png">
   <style>
-    :root {
-      color-scheme: dark;
-      --ink: #f8faff;
-      --muted: #cbd4e7;
-      --line: rgba(255, 255, 255, 0.18);
-      --panel: rgba(12, 16, 31, 0.72);
-      --gold: #ffd68a;
-      --navy: #0f111e;
-      --steel: #222b49;
-      --mist: #d3e4ff;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html {
-      scroll-behavior: smooth;
-    }
-
-    body {
-      margin: 0;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--ink);
-      background: var(--navy);
-      line-height: 1.6;
-    }
-
-    a {
-      color: inherit;
-    }
-
-    .hero {
-      min-height: 92vh;
-      display: flex;
-      align-items: flex-end;
-      position: relative;
-      isolation: isolate;
-      overflow: hidden;
-      background: #111727 url("assets/feature_1024x500.png") center / cover no-repeat;
-    }
-
-    .hero::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      background:
-        linear-gradient(90deg, rgba(8, 10, 22, 0.96) 0%, rgba(8, 10, 22, 0.72) 46%, rgba(8, 10, 22, 0.24) 100%),
-        linear-gradient(180deg, rgba(8, 10, 22, 0.12) 0%, rgba(8, 10, 22, 0.8) 100%);
-    }
-
-    .nav {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 18px clamp(20px, 5vw, 72px);
-      background: rgba(10, 12, 24, 0.78);
-      backdrop-filter: blur(18px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-weight: 800;
-      letter-spacing: 0;
-    }
-
-    .brand img {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-    }
-
-    .nav-links {
-      display: flex;
-      gap: 18px;
-      font-size: 14px;
-      color: var(--muted);
-    }
-
-    .nav-links a {
-      text-decoration: none;
-    }
-
-    .hero-inner {
-      width: min(1120px, calc(100% - 40px));
-      margin: 0 auto;
-      padding: 120px 0 88px;
-    }
-
-    .eyebrow {
-      margin: 0 0 14px;
-      color: var(--gold);
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-
-    h1 {
-      max-width: 760px;
-      margin: 0;
-      font-size: clamp(52px, 9vw, 112px);
-      line-height: 0.95;
-      letter-spacing: 0;
-    }
-
-    .hero-copy {
-      max-width: 640px;
-      margin: 26px 0 0;
-      color: var(--muted);
-      font-size: clamp(17px, 2vw, 22px);
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 34px;
-    }
-
-    .button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 48px;
-      padding: 0 20px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      text-decoration: none;
-      font-weight: 800;
-      color: var(--ink);
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .button.primary {
-      color: #191407;
-      border-color: transparent;
-      background: var(--gold);
-    }
-
-    main section {
-      padding: 84px clamp(20px, 5vw, 72px);
-    }
-
-    .section-inner {
-      width: min(1120px, 100%);
-      margin: 0 auto;
-    }
-
-    .section-title {
-      max-width: 720px;
-      margin: 0 0 30px;
-      font-size: clamp(30px, 4vw, 48px);
-      line-height: 1.12;
-      letter-spacing: 0;
-    }
-
-    .feature-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
-    }
-
-    .feature {
-      min-height: 190px;
-      padding: 24px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.05);
-    }
-
-    .feature h2,
-    .feature h3 {
-      margin: 0 0 10px;
-      font-size: 20px;
-      letter-spacing: 0;
-    }
-
-    .feature p {
-      margin: 0;
-      color: var(--muted);
-    }
-
-    .showcase {
-      background: #111727;
-    }
-
-    .screens {
-      display: grid;
-      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-      gap: clamp(24px, 5vw, 64px);
-      align-items: center;
-    }
-
-    .screen-pair {
-      display: flex;
-      gap: 18px;
-      align-items: flex-start;
-      justify-content: center;
-    }
-
-    .phone {
-      width: min(260px, 42vw);
-      border-radius: 28px;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.38);
-    }
-
-    .phone:nth-child(2) {
-      margin-top: 54px;
-    }
-
-    .spec-list {
-      display: grid;
-      gap: 14px;
-      margin-top: 24px;
-    }
-
-    .spec {
-      display: grid;
-      grid-template-columns: 130px 1fr;
-      gap: 18px;
-      padding: 14px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-      color: var(--muted);
-    }
-
-    .spec strong {
-      color: var(--ink);
-    }
-
-    .store {
-      background: #f7f8fb;
-      color: #151927;
-    }
-
-    .store .section-title {
-      color: #151927;
-    }
-
-    .store p,
-    .store li {
-      color: #4c556d;
-    }
-
-    .store-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
-    }
-
-    .asset {
-      border: 1px solid #dce2ef;
-      border-radius: 8px;
-      padding: 22px;
-      background: #ffffff;
-    }
-
-    .asset img {
-      display: block;
-      max-width: 100%;
-      border-radius: 8px;
-      background: #111727;
-    }
-
-    .asset h3 {
-      margin: 18px 0 8px;
-      font-size: 18px;
-      letter-spacing: 0;
-    }
-
-    footer {
-      padding: 34px clamp(20px, 5vw, 72px);
-      color: var(--muted);
-      background: #0b0e1a;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .footer-inner {
-      width: min(1120px, 100%);
-      margin: 0 auto;
-      display: flex;
-      justify-content: space-between;
-      gap: 18px;
-      flex-wrap: wrap;
-    }
-
-    @media (max-width: 820px) {
-      .nav {
-        position: absolute;
-      }
-
-      .nav-links {
-        display: none;
-      }
-
-      .hero {
-        min-height: 86vh;
-      }
-
-      .feature-grid,
-      .screens,
-      .store-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .screen-pair {
-        justify-content: flex-start;
-        overflow-x: auto;
-        padding-bottom: 10px;
-      }
-
-      .phone {
-        width: 230px;
-        flex: 0 0 auto;
-      }
-
-      .spec {
-        grid-template-columns: 1fr;
-        gap: 2px;
-      }
-    }
+    :root { color-scheme: dark; --ink: #fff; --soft: rgba(255, 255, 255, 0.78); --deep: #0c1424; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Pretendard, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; color: var(--ink); background: var(--deep); line-height: 1.6; word-break: keep-all; }
+    a { color: inherit; }
+    .sky { position: relative; min-height: 100svh; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; isolation: isolate; }
+    .sky picture, .sky img.layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 60%; z-index: -2; opacity: 0; will-change: opacity; }
+    .sky::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10, 18, 36, 0.34), rgba(10, 18, 36, 0) 34%, rgba(10, 18, 36, 0) 60%, rgba(10, 18, 36, 0.62)); }
+    header, .hello, .dial { padding-inline: clamp(22px, 6vw, 88px); }
+    header { display: flex; justify-content: space-between; align-items: center; padding-top: 22px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; text-decoration: none; }
+    .brand img { width: 40px; height: 40px; border-radius: 11px; }
+    header nav a { margin-left: 20px; text-decoration: none; color: var(--soft); font-size: 15px; }
+    h1 { margin: 0; font-size: clamp(44px, 8.4vw, 104px); line-height: 1.08; font-weight: 300; letter-spacing: -0.03em; text-shadow: 0 2px 40px rgba(8, 16, 34, 0.4); }
+    .hello p { max-width: 30em; margin: 20px 0 28px; font-size: clamp(17px, 1.9vw, 21px); text-shadow: 0 1px 18px rgba(8, 16, 34, 0.55); }
+    .go { display: inline-block; padding: 13px 24px; border-radius: 999px; background: #fff; color: #14233f; font-weight: 700; text-decoration: none; }
+    .go:focus-visible, .dial input:focus-visible, a:focus-visible { outline: 3px solid #ffd68a; outline-offset: 4px; }
+    .dial { padding-bottom: 34px; }
+    .dial output { display: block; text-align: center; font-weight: 700; margin-bottom: 4px; }
+    .dial input { width: 100%; height: 44px; margin: 0; background: none; appearance: none; cursor: grab; }
+    .dial input::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, transparent, #fff 12%, #fff 88%, transparent); }
+    .dial input::-moz-range-track { height: 2px; background: rgba(255, 255, 255, 0.8); }
+    .dial input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(20, 35, 63, 0.35); }
+    .dial input::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(20, 35, 63, 0.35); }
+    .row { padding: clamp(70px, 10vw, 130px) 0; }
+    .row h2 { margin: 0 clamp(22px, 6vw, 88px) 12px; font-size: clamp(28px, 4vw, 46px); line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+    .row > p { margin: 0 clamp(22px, 6vw, 88px) 38px; max-width: 38em; color: var(--soft); }
+    .strip { display: flex; gap: 20px; overflow-x: auto; padding: 4px clamp(22px, 6vw, 88px) 24px; scroll-snap-type: x proximity; }
+    .strip img { width: min(64vw, 270px); height: auto; aspect-ratio: 1 / 2; border-radius: 28px; scroll-snap-align: center; flex: none; }
+    dl { margin: 0 clamp(22px, 6vw, 88px); display: grid; grid-template-columns: minmax(7em, 14em) 1fr; }
+    dt, dd { margin: 0; padding: 18px 0; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+    dt { font-weight: 700; }
+    dd { color: var(--soft); }
+    footer { padding: 34px clamp(22px, 6vw, 88px) 44px; color: var(--soft); font-size: 15px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    @media (max-width: 640px) { dl { grid-template-columns: 1fr; } dd { border: 0; padding-top: 0; } header nav a:not(:last-child) { display: none; } }
   </style>
 </head>
 <body>
-  <nav class="nav" aria-label="주요 링크">
-    <a class="brand" href="#top" aria-label="Zephyr Sky 홈">
-      <img src="assets/icon_512.png" alt="">
-      <span>Zephyr Sky</span>
-    </a>
-    <div class="nav-links">
-      <a href="#features">기능</a>
-      <a href="#screens">화면</a>
-      <a href="#store-assets">스토어 에셋</a>
-      <a href="privacy-policy.html">개인정보 처리방침</a>
+  <section class="sky" id="top">
+    <img class="layer" src="assets/sky-dawn.jpg" alt="" style="opacity:1">
+    <img class="layer" src="assets/sky-noon.jpg" alt="">
+    <img class="layer" src="assets/sky-rain.jpg" alt="">
+    <img class="layer" src="assets/sky-dusk.jpg" alt="">
+    <img class="layer" src="assets/sky-night.jpg" alt="">
+    <img class="layer" src="assets/sky-snow.jpg" alt="">
+    <header>
+      <a class="brand" href="#top"><img src="assets/icon_512.png" alt="">Zephyr Sky</a>
+      <nav><a href="https://github.com/jeiel85/zephyr-sky-android">GitHub</a><a href="privacy-policy.html">개인정보 처리방침</a></nav>
+    </header>
+    <div class="hello">
+      <h1>화면이 곧<br>하늘입니다</h1>
+      <p>해의 높이, 구름의 두께, 비와 눈의 세기, 쌓인 눈까지 예보대로 그리는 Android 날씨 앱입니다. 아래를 밀어 보세요.</p>
+      <a class="go" href="https://github.com/jeiel85/zephyr-sky-android/releases/latest">내려받기</a>
     </div>
-  </nav>
-
-  <header class="hero" id="top">
-    <div class="hero-inner">
-      <p class="eyebrow">Minimal Android Weather</p>
-      <h1>Zephyr Sky</h1>
-      <p class="hero-copy">
-        도시를 검색하거나 현재 위치를 선택하면 실시간 날씨, 시간별 예보, 대기질을 한 화면에 정리합니다.
-        차분한 그라데이션과 작은 애니메이션으로 오늘의 하늘을 조용히 읽는 Android 날씨 앱입니다.
-      </p>
-      <div class="actions">
-        <a class="button primary" href="https://github.com/jeiel85/zephyr-sky-android/releases/latest">최신 릴리즈</a>
-        <a class="button" href="https://github.com/jeiel85/zephyr-sky-android">GitHub 저장소</a>
-        <a class="button" href="privacy-policy.html">개인정보 처리방침</a>
-      </div>
+    <div class="dial">
+      <output for="time" id="when">해 뜰 무렵</output>
+      <input type="range" id="time" min="0" max="5" step="0.01" value="0" aria-label="하늘 바꾸기">
     </div>
-  </header>
+  </section>
 
   <main>
-    <section id="features">
-      <div class="section-inner">
-        <p class="eyebrow">Identity</p>
-        <h2 class="section-title">필요한 정보만 남기고, 날씨의 분위기는 살렸습니다.</h2>
-        <div class="feature-grid">
-          <article class="feature">
-            <h3>실시간 Open-Meteo 연동</h3>
-            <p>도시명 검색 또는 사용자가 선택한 현재 위치를 기반으로 현재 기온, 체감 온도, 바람, 습도, 시간별 예보를 가져옵니다.</p>
-          </article>
-          <article class="feature">
-            <h3>대기질 리포트</h3>
-            <p>PM10, PM2.5, 유럽 AQI 상태를 요약해 외출 전 확인해야 할 공기 정보를 간결하게 보여줍니다.</p>
-          </article>
-          <article class="feature">
-            <h3>조용한 개인화</h3>
-            <p>마지막 도시 또는 위치 좌표, 섭씨/화씨, 테마, 알림 설정은 기기 내부에만 저장합니다.</p>
-          </article>
-        </div>
+    <section class="row">
+      <h2>밀면 시간이 흐릅니다</h2>
+      <p>어제부터 열흘 뒤까지, 손가락을 따라 하늘이 바뀝니다. 언제 비가 오고 언제 그치는지 숫자를 읽기 전에 먼저 보입니다.</p>
+      <div class="strip">
+        <img src="assets/screen-1-sunset.jpg" alt="노을 진 바닷가 풍경의 첫 화면" loading="lazy">
+        <img src="assets/screen-2-rain.jpg" alt="비 오는 도시 풍경과 비가 그치는 시각" loading="lazy">
+        <img src="assets/screen-3-snow.jpg" alt="눈 내리는 밤 한옥 마을 풍경" loading="lazy">
+        <img src="assets/screen-4-morning.jpg" alt="아침 강가 풍경" loading="lazy">
+        <img src="assets/screen-5-night.jpg" alt="달 뜬 도시의 밤 풍경" loading="lazy">
+        <img src="assets/screen-6-days.jpg" alt="10일 예보 화면" loading="lazy">
       </div>
     </section>
-
-    <section class="showcase" id="screens">
-      <div class="section-inner screens">
-        <div class="screen-pair" aria-label="앱 화면 미리보기">
-          <img class="phone" src="assets/screenshot-home.png" alt="Zephyr Sky 서울 현재 날씨 화면">
-          <img class="phone" src="assets/screenshot-forecast.png" alt="Zephyr Sky 제주 시간별 예보 화면">
-        </div>
-        <div>
-          <p class="eyebrow">Product Surface</p>
-          <h2 class="section-title">다크 톤의 별빛 배경 위에 예보와 알림 설정까지 밀도 있게 배치했습니다.</h2>
-          <div class="spec-list">
-            <div class="spec"><strong>플랫폼</strong><span>Kotlin, Jetpack Compose, Material 3</span></div>
-            <div class="spec"><strong>날씨 데이터</strong><span>Open-Meteo Forecast, Geocoding, Air Quality API</span></div>
-            <div class="spec"><strong>권한</strong><span>인터넷, 네트워크 상태, 선택 위치/알림 권한</span></div>
-            <div class="spec"><strong>검증</strong><span>JUnit, Robolectric, Roborazzi, GitHub Actions</span></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="store" id="store-assets">
-      <div class="section-inner">
-        <p class="eyebrow">Play Store Ready</p>
-        <h2 class="section-title">등록에 필요한 기본 그래픽과 정책 페이지를 함께 준비했습니다.</h2>
-        <div class="store-grid">
-          <article class="asset">
-            <img src="assets/icon_512.png" alt="Zephyr Sky Play Store 앱 아이콘">
-            <h3>앱 아이콘 512 x 512</h3>
-            <p>Play Console 아이콘 규격에 맞춘 PNG 에셋입니다.</p>
-          </article>
-          <article class="asset">
-            <img src="assets/feature_1024x500.png" alt="Zephyr Sky Play Store 피처 그래픽">
-            <h3>피처 그래픽 1024 x 500</h3>
-            <p>스토어 등록정보와 GitHub Pages 히어로에 함께 사용할 수 있는 브랜드 그래픽입니다.</p>
-          </article>
-        </div>
-      </div>
-    </section>
+    <dl>
+      <dt>한 문장 날씨</dt><dd>"오후 4시쯤부터 비가 와요"처럼 지금 알아야 할 것 한 가지를 먼저 말합니다.</dd>
+      <dt>나갈 때와 들어올 때</dt><dd>정해 둔 두 시각의 날씨와 옷차림을 나란히 보여 줍니다.</dd>
+      <dt>자세히</dt><dd>10일 예보, 미세먼지, 바람, 습도, 자외선, 해와 달.</dd>
+      <dt>위젯과 알림</dt><dd>같은 풍경을 홈 화면에 놓을 수 있습니다. 알림은 꺼진 채로 시작하고, 켠 것만 울립니다.</dd>
+      <dt>개인정보</dt><dd>계정, 광고, 분석 도구가 없습니다. 현재 위치는 눌렀을 때만 묻고, 약 1km로 줄인 좌표만 날씨 서비스에 보냅니다.</dd>
+      <dt>필요한 기기</dt><dd>Android 7.0 이상, OpenGL ES 3.0</dd>
+    </dl>
   </main>
 
   <footer>
-    <div class="footer-inner">
-      <span>© 2026 Zephyr Sky</span>
-      <span><a href="privacy-policy.html">개인정보 처리방침</a> · <a href="https://github.com/jeiel85/zephyr-sky-android">GitHub</a></span>
-    </div>
+    <span>© 2026 EL Studio</span>
+    <a href="privacy-policy.html">개인정보 처리방침</a>
+    <a href="https://open-meteo.com">날씨 자료 Open-Meteo (CC BY 4.0)</a>
   </footer>
+  <script>
+    const layers = [...document.querySelectorAll('.layer')], time = document.getElementById('time'), when = document.getElementById('when');
+    const names = ['해 뜰 무렵', '한낮', '비 오는 오후', '해 질 무렵', '밤', '눈 오는 아침'];
+    // 5를 넘으면 마지막 하늘이 걷히며 처음으로 돌아간다
+    function show(v) {
+      layers.forEach((l, i) => { l.style.opacity = i === 0 ? 1 : v > 5 ? (i === 5 ? 6 - v : 0) : Math.min(1, Math.max(0, v - i + 1)); });
+      when.textContent = names[Math.round(v) % 6];
+    }
+    let pos = 0, last = 0, stop = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    time.addEventListener('input', () => { stop = true; show(+time.value); });
+    // 손대기 전까지는 천천히 저절로 흐른다
+    function drift(t) {
+      if (stop) return;
+      if (last) { pos = (pos + Math.min(t - last, 100) / 9000) % 6; time.value = Math.min(pos, 5); show(pos); }
+      last = t; requestAnimationFrame(drift);
+    }
+    addEventListener('load', () => setTimeout(() => requestAnimationFrame(drift), 1800));
+  </script>
 </body>
 </html>

@@ -23,3 +23,6 @@ debug.keystore
 
 # 릴리즈·Play 업로드 키스토어를 두는 로컬 폴더 (저장소에 올리지 않음)
 .keystore/
+
+# 로컬 릴리스 빌드 기록
+build_release*.log
